@@ -26,8 +26,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -39,12 +37,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
-import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
-import dev.stammkneipe.makarra.ui.DashMetric
 import dev.stammkneipe.makarra.ui.JournalHeader
 import dev.stammkneipe.makarra.ui.SwipeAction
 import dev.stammkneipe.makarra.ui.SwipeRow
@@ -217,31 +213,10 @@ internal fun sessionTitle(session: Session): String =
 
 /** One line under the title: what the server stored, unchanged. */
 @Composable
-internal fun sessionSummary(session: Session): String =
-    when (session) {
-        is Session.Strength ->
-            if (session.session.exercises.size == 1) {
-                stringResource(R.string.tracking_exercise_one)
-            } else {
-                stringResource(R.string.tracking_exercise_count, session.session.exercises.size)
-            }
-        is Session.Bike ->
-            listOfNotNull(
-                stringResource(R.string.tracking_minutes, session.session.durationMin),
-                session.session.distanceKm?.let {
-                    stringResource(R.string.tracking_km, oneDecimal(it, currentLocale()))
-                },
-                session.session.kcal?.let { stringResource(R.string.tracking_kcal, it) },
-            ).joinToString(" · ")
-        is Session.Swim ->
-            listOfNotNull(
-                stringResource(R.string.tracking_minutes, session.session.durationMin),
-                session.session.distanceM?.let { stringResource(R.string.tracking_meters, it) },
-                session.session.poolLengthM?.let { stringResource(R.string.tracking_pool_length, it) }
-                    ?: stringResource(R.string.tracking_pool_open),
-                session.session.kcal?.let { stringResource(R.string.tracking_kcal, it) },
-            ).joinToString(" · ")
-    }
+internal fun sessionSummary(session: Session): String {
+    val figures = sessionFigures(session)
+    return (listOf(figures.primary) + figures.details).joinToString(" · ")
+}
 
 @Composable
 internal fun Muted(text: String) {
@@ -251,57 +226,4 @@ internal fun Muted(text: String) {
 @Composable
 internal fun Spinner() {
     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-}
-
-/** This week's rides/swims and minutes (and swim meters), from the loaded sessions only. */
-@Composable
-internal fun WeekMetrics(
-    sessions: List<Session>,
-    weekStart: CalendarDate,
-) {
-    val thisWeek = sessions.filter { it.performedOn.iso >= weekStart.iso }
-    DashCard {
-        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Dash.gap)) {
-            when (thisWeek.firstOrNull()) {
-                is Session.Bike -> {
-                    val rides = thisWeek.filterIsInstance<Session.Bike>()
-                    DashMetric(
-                        value = rides.size.toString(),
-                        label = stringResource(R.string.tracking_week_rides),
-                        modifier = Modifier.weight(1f),
-                    )
-                    DashMetric(
-                        value = rides.sumOf { it.session.durationMin }.toString(),
-                        label = stringResource(R.string.tracking_week_minutes),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                is Session.Swim -> {
-                    val swims = thisWeek.filterIsInstance<Session.Swim>()
-                    DashMetric(
-                        value = swims.size.toString(),
-                        label = stringResource(R.string.tracking_week_swims),
-                        modifier = Modifier.weight(1f),
-                    )
-                    DashMetric(
-                        value = swims.sumOf { it.session.durationMin }.toString(),
-                        label = stringResource(R.string.tracking_week_minutes_short),
-                        modifier = Modifier.weight(1f),
-                    )
-                    DashMetric(
-                        value = swims.sumOf { it.session.distanceM ?: 0 }.toString(),
-                        label = stringResource(R.string.tracking_week_meters),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                else -> {
-                    DashMetric(
-                        value = thisWeek.size.toString(),
-                        label = stringResource(R.string.tracking_sessions_title),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-    }
 }

@@ -3,26 +3,13 @@ package dev.stammkneipe.makarra.ui.tracking
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,12 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,11 +36,8 @@ import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.DashCard
-import dev.stammkneipe.makarra.ui.LocalProfileAccess
+import dev.stammkneipe.makarra.ui.JournalHeader
 import dev.stammkneipe.makarra.ui.TabContent
-import dev.stammkneipe.makarra.ui.dashColors
-import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.signedIn
 import dev.stammkneipe.makarra.widget.WidgetRefresher
 
@@ -208,7 +188,6 @@ class TrackingBody(
 
 // One screen wiring the four tracker pages and their sheets; splitting it would pass the same ten states on.
 @Suppress("LongMethod")
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 internal fun TrackingStart(
     nav: NavHostController,
@@ -242,49 +221,41 @@ internal fun TrackingStart(
             }
         }
     }
+    val scroll = rememberLazyListState()
     if (trackingSheets(weight, weightState, measurements, measurementState, deps.today())) return
     val weekStart = DefaultCalendarRules.isoWeekStart(deps.today())
     val openTracked: (Session) -> Unit = { nav.navigate(TrackingRoute.tracked(it.id)) }
     val rows: LazyListScope.() -> Unit = {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PagePicker(page, Modifier.weight(1f)) { page = it }
-                if (embedded) TrackingAddButton(page, weight, measurements, nav)
-            }
-        }
+        item { TrackingChoices(TrackerPage.entries, page, TrackerPage::title) { page = it } }
         when (page) {
             TrackerPage.Weight -> weightPage(weightState, weightActions(weight))
-            TrackerPage.Measurements ->
-                measurementPage(measurementState, measurementActions(measurements))
-            TrackerPage.Bike -> sessionPage(ridesState, weekStart, sessionActions(rides, openTracked))
-            TrackerPage.Swim -> sessionPage(swimsState, weekStart, sessionActions(swims, openTracked))
+            TrackerPage.Measurements -> measurementPage(measurementState, measurementActions(measurements))
+            TrackerPage.Bike ->
+                sessionPage(ridesState, weekStart, sessionActions(rides, openTracked)) {
+                    nav.navigate(TrackingRoute.BIKE_NEW)
+                }
+            TrackerPage.Swim ->
+                sessionPage(swimsState, weekStart, sessionActions(swims, openTracked)) {
+                    nav.navigate(TrackingRoute.SWIM_NEW)
+                }
         }
     }
-    if (embedded) {
+    val list = @Composable { modifier: Modifier ->
         LazyColumn(
-            Modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize(),
+            state = scroll,
             contentPadding = PaddingValues(Dash.edge),
             verticalArrangement = Arrangement.spacedBy(Dash.gap),
-        ) { rows() }
+            content = rows,
+        )
+    }
+    if (embedded) {
+        list(Modifier)
     } else {
         Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.progress_body)) },
-                    actions = {
-                        TrackingAddButton(page, weight, measurements, nav)
-                        LocalProfileAccess.current?.invoke()
-                    },
-                )
-            },
+            topBar = { JournalHeader(stringResource(R.string.progress_body)) },
             containerColor = MaterialTheme.colorScheme.background,
-        ) { padding ->
-            LazyColumn(
-                Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(Dash.edge),
-                verticalArrangement = Arrangement.spacedBy(Dash.gap),
-            ) { rows() }
-        }
+        ) { padding -> list(Modifier.padding(padding)) }
     }
 }
 
@@ -317,86 +288,5 @@ private fun trackingSheets(
             true
         }
         else -> false
-    }
-}
-
-@Composable
-private fun PagePicker(
-    selected: TrackerPage,
-    modifier: Modifier = Modifier,
-    onSelect: (TrackerPage) -> Unit,
-) {
-    val pages = TrackerPage.entries
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
-        pages.forEachIndexed { index, page ->
-            SegmentedButton(
-                selected = page == selected,
-                onClick = { onSelect(page) },
-                shape = SegmentedButtonDefaults.itemShape(index, pages.size),
-                colors =
-                    SegmentedButtonDefaults.colors(
-                        activeContainerColor =
-                            when (page) {
-                                TrackerPage.Weight,
-                                TrackerPage.Measurements,
-                                -> MaterialTheme.colorScheme.tertiaryContainer
-                                TrackerPage.Bike -> dashColors().radSoft
-                                TrackerPage.Swim -> dashColors().wasserSoft
-                            },
-                    ),
-                modifier = Modifier.heightIn(min = Dash.touchTarget),
-            ) { Text(stringResource(page.title), maxLines = 1) }
-        }
-    }
-}
-
-/** The toolbar add action: the current tracker's entry, opened in place (iOS `Eintragen`). */
-@Composable
-private fun TrackingAddButton(
-    page: TrackerPage,
-    weight: WeightViewModel,
-    measurements: MeasurementViewModel,
-    nav: NavHostController,
-) {
-    IconButton(
-        onClick = {
-            when (page) {
-                TrackerPage.Weight -> weight.open(null)
-                TrackerPage.Measurements -> measurements.open(null)
-                TrackerPage.Bike -> nav.navigate(TrackingRoute.BIKE_NEW)
-                TrackerPage.Swim -> nav.navigate(TrackingRoute.SWIM_NEW)
-            }
-        },
-        modifier = Modifier.heightIn(min = Dash.touchTarget),
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_add),
-            contentDescription = stringResource(R.string.tracking_add_entry),
-        )
-    }
-}
-
-/** The bike or swim page: this week's metrics first, then that type's sessions with delete. */
-private fun LazyListScope.sessionPage(
-    state: HistoryState,
-    weekStart: CalendarDate,
-    actions: HistoryActions,
-) {
-    if (state.offline) item { Muted(stringResource(R.string.tracking_offline_list)) }
-    state.failure?.let { failure -> item { StatusText(FormStatus.Failed(failure)) } }
-    when (val sessions = state.sessions) {
-        Load.Loading -> item { Spinner() }
-        is Load.Failed -> item { StatusText(FormStatus.Failed(sessions.failure)) }
-        is Load.Ready -> {
-            item { WeekMetrics(sessions.value, weekStart) }
-            if (sessions.value.isEmpty()) {
-                item { DashCard { Muted(stringResource(R.string.tracking_history_empty)) } }
-            } else {
-                items(sessions.value, key = { it.id }) { session ->
-                    SessionRow(session, actions)
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                }
-            }
-        }
     }
 }

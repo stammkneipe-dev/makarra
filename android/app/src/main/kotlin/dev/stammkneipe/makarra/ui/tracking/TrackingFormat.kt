@@ -1,11 +1,17 @@
 package dev.stammkneipe.makarra.ui.tracking
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,11 +21,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.planning.dayTitle
 import java.time.Instant
@@ -70,10 +81,51 @@ internal fun DateField(
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val label = stringResource(R.string.tracking_field_date)
-    OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Text("$label: ${dayTitle(date, currentLocale())}")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(Dash.controlRadius)
+            .clickable(role = Role.Button, onClickLabel = label) { open = true }
+            .heightIn(min = Dash.largeTarget),
+        horizontalArrangement = Arrangement.spacedBy(Dash.row),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dash.row),
+            ) {
+                Muted(label)
+                Icon(
+                    painterResource(R.drawable.ic_gym_edit),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Text(dayTitle(date, currentLocale()), style = MaterialTheme.typography.titleMedium)
+        }
+        TrackingPlate()
     }
     if (open) TrackingDateDialog(date, today, onDismiss = { open = false }, onPick = onPick)
+}
+
+@Composable
+internal fun FixedEntry(
+    day: String,
+    kind: String? = null,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Dash.row),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+            Text(day, style = MaterialTheme.typography.titleMedium)
+            if (kind != null) Muted(kind)
+        }
+        TrackingPlate()
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

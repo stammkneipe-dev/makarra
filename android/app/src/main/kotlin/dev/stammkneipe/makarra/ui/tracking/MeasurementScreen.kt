@@ -4,24 +4,19 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,19 +24,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Measurement
 import dev.stammkneipe.makarra.model.MeasurementTrend
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.DashCard
-import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.JournalPanel
+import dev.stammkneipe.makarra.ui.JournalTitle
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.planning.dayTitle
@@ -89,42 +85,44 @@ internal fun kindTitle(kind: String): String =
         ?.let { stringResource(it.title) }
         ?: kind
 
-/** #287: the kind picker, the server trend, and the measurement list. Rows of a LazyColumn. */
 internal fun LazyListScope.measurementPage(
     state: MeasurementState,
     actions: MeasurementActions,
 ) {
     state.failure?.let { failure ->
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { StatusText(FormStatus.Failed(failure)) }
-                TextButton(onClick = actions::dismissFailure, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.tracking_ok))
-                }
-            }
-        }
+        item { TrackingNotice(failure.trackingText(), actions::dismissFailure, error = true) }
     }
     item { KindPicker(state.kind, actions::selectKind) }
-    state.trend?.let { trend -> item { MeasurementTrendCard(trend) } }
-    item { DashSectionTitle(stringResource(R.string.measurement_list_title)) }
-    when (val entries = state.entries) {
-        Load.Loading -> item { Spinner() }
-        is Load.Failed -> item { StatusText(FormStatus.Failed(entries.failure)) }
+    val entries = state.entries
+    val trend = state.trend?.takeIf { it.kind == state.kind }
+    if (trend != null && (trend.latest != null || trend.points.isNotEmpty())) {
+        item { MeasurementTrendCard(trend) }
+    } else if (entries is Load.Ready && (entries.value.isEmpty() || trend != null)) {
+        item { TrackingEmpty(R.string.tracking_page_measurements, R.string.measurement_empty) }
+    }
+    item { TrackingAction(R.string.measurement_add, actions::add) }
+    if (entries is Load.Ready && entries.value.isNotEmpty()) {
+        item { JournalTitle(stringResource(R.string.measurement_list_title)) }
+    }
+    when (entries) {
+        Load.Loading -> item { TrackingLoading() }
+        is Load.Failed -> item { TrackingNotice(entries.failure.trackingText(), error = true) }
         is Load.Ready ->
-            if (entries.value.isEmpty()) {
-                item {
-                    DashCard {
-                        Muted(stringResource(R.string.measurement_empty))
-                        TextButton(onClick = actions::add, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
-                            Icon(painterResource(R.drawable.ic_add), contentDescription = null)
-                            Text(stringResource(R.string.measurement_add))
-                        }
-                    }
-                }
-            } else {
-                items(entries.value, key = { "measurement-${it.id}" }) { entry ->
-                    DashCard { MeasurementRow(entry, actions) }
-                }
+            items(entries.value, key = { "measurement-${it.id}" }) { entry ->
+                val day = dayTitle(entry.measuredOn, currentLocale())
+                val kind = kindTitle(entry.kind)
+                BodyEntry(
+                    entry =
+                        BodyReading(
+                            day = day,
+                            value = stringResource(R.string.measurement_cm, oneDecimal(entry.valueCm, currentLocale())),
+                            notes = entry.notes,
+                            kind = kind,
+                        ),
+                    deleteLabel = stringResource(R.string.measurement_delete, day) + " · " + kind,
+                    onEdit = { actions.edit(entry) },
+                    onDelete = { actions.delete(entry) },
+                )
             }
     }
 }
@@ -136,13 +134,28 @@ private fun KindPicker(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
-            Text(stringResource(R.string.measurement_kind) + ": " + kindTitle(kind))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(Dash.controlRadius)
+                .clickable(role = Role.Button) { expanded = true }
+                .heightIn(min = Dash.touchTarget),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dash.row),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Muted(stringResource(R.string.measurement_kind))
+                Text(kindTitle(kind), style = MaterialTheme.typography.titleMedium)
+            }
+            Icon(painterResource(R.drawable.ic_expand), contentDescription = null)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             MeasurementKindUi.entries.forEach { option ->
+                val active = option.wire == kind
                 DropdownMenuItem(
-                    text = { Text(stringResource(option.title)) },
+                    text = { Text(stringResource(option.title), style = MaterialTheme.typography.bodyLarge) },
+                    leadingIcon = { RadioButton(selected = active, onClick = null) },
+                    modifier = Modifier.semantics { selected = active },
                     onClick = {
                         expanded = false
                         onSelect(option.wire)
@@ -153,78 +166,21 @@ private fun KindPicker(
     }
 }
 
-/** The latest value, the chart of the points, and the server's window delta and slope. */
 @Composable
 private fun MeasurementTrendCard(trend: MeasurementTrend) {
-    DashCard {
-        trend.latest?.let { latest ->
-            Text(
-                stringResource(R.string.measurement_cm, oneDecimal(latest.valueCm, currentLocale())),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.tertiary,
-            )
-        }
-        TrendChart(
-            trend.points.map { it.valueCm },
-            stringResource(R.string.measurement_chart, trend.points.size),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
-            trend.windowDeltaCm?.let {
-                MeasurementChip(
-                    stringResource(
-                        R.string.measurement_window_delta,
-                        signedOneDecimal(it, currentLocale()),
-                    ),
-                )
-            }
-            trend.slopeCmPerWeek?.let {
-                MeasurementChip(stringResource(R.string.measurement_slope, signedOneDecimal(it, currentLocale())))
-            }
-        }
-    }
-}
-
-@Composable
-private fun MeasurementChip(text: String) {
-    Surface(shape = Dash.chipRadius, color = MaterialTheme.colorScheme.tertiaryContainer) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Dash.row, vertical = Dash.unit),
-        )
-    }
-}
-
-@Composable
-private fun MeasurementRow(
-    entry: Measurement,
-    actions: MeasurementActions,
-) {
-    val day = dayTitle(entry.measuredOn, currentLocale())
-    ListItem(
-        overlineContent = { Text(day) },
-        headlineContent = {
-            Text(
-                kindTitle(entry.kind) + " · " +
-                    stringResource(R.string.measurement_cm, oneDecimal(entry.valueCm, currentLocale())),
-            )
-        },
-        supportingContent = entry.notes?.let { notes -> { Text(notes, maxLines = 2) } },
-        trailingContent = {
-            IconButton(onClick = { actions.delete(entry) }) {
-                Icon(
-                    painterResource(R.drawable.ic_close),
-                    contentDescription = stringResource(R.string.measurement_delete, day),
-                )
-            }
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Dash.touchTarget)
-                .clickable(role = Role.Button) { actions.edit(entry) },
+    val locale = currentLocale()
+    BodyTrend(
+        title = trend.latest?.let { dayTitle(it.measuredOn, locale) } ?: kindTitle(trend.kind),
+        latest = trend.latest?.let { stringResource(R.string.measurement_cm, oneDecimal(it.valueCm, locale)) },
+        values = trend.points.map { it.valueCm },
+        description = stringResource(R.string.measurement_chart, trend.points.size),
+        statistics =
+            listOfNotNull(
+                trend.windowDeltaCm?.let {
+                    stringResource(R.string.measurement_window_delta, trendChange(it))
+                },
+                trend.slopeCmPerWeek?.let { stringResource(R.string.measurement_slope, trendChange(it)) },
+            ),
     )
 }
 
@@ -239,21 +195,17 @@ fun MeasurementSheet(
 ) {
     val title = if (form.editing == null) R.string.measurement_new else R.string.measurement_edit
     FormScaffold(title, form.status, onSave, onBack) {
-        if (form.editing == null) {
-            DateField(form.date, today) { day -> onChange { it.copy(date = day) } }
-            KindPicker(form.kind) { kind -> onChange { it.copy(kind = kind) } }
-        } else {
-            Text(dayTitle(form.date, currentLocale()), style = MaterialTheme.typography.titleMedium)
-            Text(kindTitle(form.kind), style = MaterialTheme.typography.titleMedium)
+        JournalPanel {
+            if (form.editing == null) {
+                DateField(form.date, today) { day -> onChange { it.copy(date = day) } }
+                KindPicker(form.kind) { kind -> onChange { it.copy(kind = kind) } }
+            } else {
+                FixedEntry(dayTitle(form.date, currentLocale()), kindTitle(form.kind))
+            }
+            NumberField(form.value, R.string.measurement_field_cm, KeyboardType.Decimal, CM_TEXT_MAX) { text ->
+                onChange { it.copy(value = text) }
+            }
         }
-        OutlinedTextField(
-            value = form.value,
-            onValueChange = { text -> onChange { it.copy(value = text.take(CM_TEXT_MAX)) } },
-            label = { Text(stringResource(R.string.measurement_field_cm)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.fillMaxWidth(),
-        )
         NotesField(form.notes) { text -> onChange { it.copy(notes = text) } }
     }
 }
