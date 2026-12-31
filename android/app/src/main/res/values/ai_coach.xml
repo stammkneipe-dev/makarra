@@ -1,6 +1,8 @@
 <resources>
     <string name="ai_plan_with">Mit KI-Coach planen</string>
     <string name="ai_title">KI-Coach</string>
+    <string name="ai_welcome">Wobei kann ich dir helfen?</string>
+    <string name="ai_chat_options">Chat und Datenschutz</string>
     <string name="ai_disclosure">Ich willige ausdrücklich ein, dass meine Nachrichten, Trainings- und Körperdaten (Gesundheitsdaten) an die externe KI in den USA gesendet werden. Makarra speichert den Chat 30 Tage. Widerruf im Chat löscht den Verlauf.</string>
     <string name="ai_zdr">Keine Speicherung beim Anbieter, kein Modelltraining.</string>
     <string name="ai_accept">Einwilligen und fortfahren</string>

@@ -1,6 +1,8 @@
 <resources>
     <string name="ai_plan_with">Planejar com o treinador de IA</string>
     <string name="ai_title">Treinador IA</string>
+    <string name="ai_welcome">Como posso ajudar?</string>
+    <string name="ai_chat_options">Conversa e privacidade</string>
     <string name="ai_disclosure">Consinto expressamente no envio de mensagens e dados de treino e corporais (saúde) a uma IA externa nos EUA. A Makarra guarda a conversa por 30 dias. Revogue na conversa para apagar o histórico.</string>
     <string name="ai_zdr">Sem retenção ou treino de modelos pelo fornecedor.</string>
     <string name="ai_accept">Aceitar e continuar</string>

@@ -197,8 +197,8 @@ private val OnboardingStep.title: Int
 
 @Composable
 private fun ColumnScope.WelcomeStep(next: () -> Unit) {
-    Text(stringResource(R.string.onboarding_welcome_body), style = MaterialTheme.typography.bodyLarge)
     Text(stringResource(R.string.onboarding_welcome_how), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.onboarding_welcome_body), style = MaterialTheme.typography.bodyLarge)
     PrimaryButton(R.string.onboarding_next, next)
 }
 

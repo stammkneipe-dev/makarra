@@ -553,7 +553,7 @@
     <string name="onboarding_next">Weiter</string>
     <string name="onboarding_welcome_title">Willkommen bei Makarra</string>
     <string name="onboarding_welcome_body">Makarra ist dein Trainingsbuch für Krafttraining: Sätze loggen, Pausen stoppen, Fortschritt sehen. Rad, Schwimmen und Gewicht laufen nebenher mit.</string>
-    <string name="onboarding_welcome_how">Ein paar kurze Fragen, dann schlägt Makarra dir einen Plan vor. Du kannst alles später in den Einstellungen ändern.</string>
+    <string name="onboarding_welcome_how">Der KI-Coach kann dir nach ein paar Fragen einen Trainingsplan vorschlagen. Du kannst auch selbst planen und später alles in den Einstellungen ändern.</string>
     <string name="onboarding_frequency_title">Wie oft pro Woche?</string>
     <string name="onboarding_frequency_hint">Ein oder zwei Tage pro Woche bringen schon viel. Wähle, was du wirklich durchhältst.</string>
     <string name="onboarding_frequency_1">1×</string>
