@@ -1,16 +1,20 @@
 package dev.stammkneipe.makarra.ui.tracking
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.StravaExportRecord
@@ -38,6 +43,8 @@ import dev.stammkneipe.makarra.model.StravaPreview
 import dev.stammkneipe.makarra.model.StravaPreviewStatus
 import dev.stammkneipe.makarra.model.StravaVisibility
 import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.JournalTitle
+import dev.stammkneipe.makarra.ui.ProminentButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -63,12 +70,16 @@ internal fun StravaExportDialog(
     val state = remember(session.id) { StravaExportState(session, handle.api) }
     var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    LaunchedEffect(state.preview, state.failure) {
+        if (state.preview != null || state.failure != null) scroll.scrollTo(scroll.maxValue)
+    }
     LaunchedEffect(session.id) { state.loadRecord() }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text(stringResource(R.string.strava_export_title)) },
+        title = { JournalTitle(stringResource(R.string.strava_export_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
+            Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(Dash.row)) {
                 if (state.record == null) {
                     StartFields(state, onDate = { showDate = true }, onTime = { showTime = true })
                     OutlinedTextField(
@@ -79,7 +90,10 @@ internal fun StravaExportDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     VisibilityChoices(state)
-                    state.preview?.let { PreviewText(it) }
+                    state.preview?.let {
+                        HorizontalDivider()
+                        PreviewText(it)
+                    }
                     state.failure?.let {
                         Text(it.message.orEmpty(), color = MaterialTheme.colorScheme.error)
                     }
@@ -106,12 +120,16 @@ private fun StartFields(
     onDate: () -> Unit,
     onTime: () -> Unit,
 ) {
-    Text(stringResource(R.string.strava_start), style = MaterialTheme.typography.titleSmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(Dash.unit)) {
-        OutlinedButton(onClick = onDate, modifier = Modifier.weight(1f)) {
+    Text(stringResource(R.string.strava_start), style = MaterialTheme.typography.titleMedium)
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Dash.row),
+        verticalArrangement = Arrangement.spacedBy(Dash.unit),
+    ) {
+        OutlinedButton(onClick = onDate, shape = MaterialTheme.shapes.medium) {
             Text(formattedDate(state.date))
         }
-        OutlinedButton(onClick = onTime, modifier = Modifier.weight(1f)) {
+        OutlinedButton(onClick = onTime, shape = MaterialTheme.shapes.medium) {
             Text(formattedTime(state.time))
         }
     }
@@ -130,11 +148,11 @@ private fun ConfirmAction(
 ) {
     if (state.record != null) return
     if (state.preview?.status == StravaPreviewStatus.Ready) {
-        Button(enabled = !state.busy, onClick = { scope.launch { state.sendNow() } }) {
+        ProminentButton(enabled = !state.busy, onClick = { scope.launch { state.sendNow() } }) {
             Text(stringResource(R.string.strava_send_now))
         }
     } else {
-        TextButton(enabled = !state.busy, onClick = { scope.launch { state.previewNow() } }) {
+        ProminentButton(enabled = !state.busy, onClick = { scope.launch { state.previewNow() } }) {
             Text(stringResource(R.string.strava_preview))
         }
     }
@@ -142,27 +160,33 @@ private fun ConfirmAction(
 
 @Composable
 private fun VisibilityChoices(state: StravaExportState) {
-    Text(stringResource(R.string.strava_visibility), style = MaterialTheme.typography.titleSmall)
-    Column {
-        for (choice in StravaVisibility.entries) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { state.visibility = choice },
-            ) {
-                RadioButton(selected = choice == state.visibility, onClick = null)
-                Text(stringResource(visibilityLabel(choice)))
-            }
-        }
-    }
+    Text(stringResource(R.string.strava_visibility), style = MaterialTheme.typography.titleMedium)
     if (state.visibility == StravaVisibility.AccountDefault) {
         Text(
             stringResource(R.string.strava_visibility_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
         )
+    }
+    Column(Modifier.selectableGroup()) {
+        for (choice in StravaVisibility.entries) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dash.gap),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dash.touchTarget)
+                        .selectable(
+                            selected = choice == state.visibility,
+                            role = Role.RadioButton,
+                            onClick = { state.visibility = choice },
+                        ),
+            ) {
+                RadioButton(selected = choice == state.visibility, onClick = null)
+                Text(stringResource(visibilityLabel(choice)), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
 }
 

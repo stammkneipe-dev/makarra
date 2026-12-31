@@ -376,6 +376,7 @@
     <string name="tracking_week_minutes_short">دقائق</string>
     <string name="tracking_week_meters">متر</string>
     <string name="tracking_sessions_title">الوحدات</string>
+    <string name="settings_sections">الانتقال إلى قسم</string>
     <string name="settings_profile">الملف الشخصي</string>
     <string name="settings_display_name">الاسم المعروض</string>
     <string name="settings_height">الطول (سم)</string>
@@ -1087,6 +1088,7 @@
     <string name="strava_connect">الاتصال بـ Strava</string>
     <string name="strava_disconnect">قطع الاتصال</string>
     <string name="strava_connected">متصل</string>
+    <string name="strava_connected_hint">تختار التمارين التي تنشرها على Strava. لا تقرأ Makarra بيانات Strava.</string>
     <string name="strava_hint">سيفتح المتصفح. سجّل الدخول إلى Strava واسمح بالنشر. لا تقرأ Makarra بيانات Strava.</string>
     <string name="strava_export_title">تصدير إلى Strava</string>
     <string name="strava_start_time">وقت البدء (HH:MM)</string>

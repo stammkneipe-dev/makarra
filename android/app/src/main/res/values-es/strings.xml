@@ -373,6 +373,7 @@
     <string name="tracking_week_minutes_short">Minutos</string>
     <string name="tracking_week_meters">Metros</string>
     <string name="tracking_sessions_title">Sesiones</string>
+    <string name="settings_sections">Ir a una sección</string>
     <string name="settings_profile">Perfil</string>
     <string name="settings_display_name">Nombre visible</string>
     <string name="settings_height">Altura (cm)</string>
@@ -1072,6 +1073,7 @@
     <string name="strava_connect">Conectar Strava</string>
     <string name="strava_disconnect">Desconectar</string>
     <string name="strava_connected">Conectado</string>
+    <string name="strava_connected_hint">Tú eliges qué entrenamientos publicar en Strava. Makarra no lee datos de Strava.</string>
     <string name="strava_hint">Se abrirá el navegador. Inicia sesión en Strava y permite la publicación. Makarra no lee datos de Strava.</string>
     <string name="strava_export_title">Exportar a Strava</string>
     <string name="strava_start_time">Hora de inicio (HH:MM)</string>

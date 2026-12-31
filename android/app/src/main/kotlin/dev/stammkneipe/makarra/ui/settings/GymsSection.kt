@@ -1,21 +1,14 @@
 package dev.stammkneipe.makarra.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.stammkneipe.makarra.R
-import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.JournalLink
 import dev.stammkneipe.makarra.ui.exercises.text
 import dev.stammkneipe.makarra.ui.exercises.toCatalogFailure
 
@@ -36,19 +29,7 @@ fun GymsSection(
         }
     Column {
         Header(R.string.settings_gyms)
-        DashCard {
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                headlineContent = { Text(stringResource(R.string.settings_gyms)) },
-                supportingContent = { Text(active) },
-                modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onOpen),
-            )
-        }
-        Text(
-            stringResource(R.string.settings_gyms_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        JournalLink(active, supporting = stringResource(R.string.settings_gyms_hint), onClick = onOpen)
         failure?.let { problem ->
             Text(
                 problem.toCatalogFailure().text(),

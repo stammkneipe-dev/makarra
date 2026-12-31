@@ -373,6 +373,7 @@
     <string name="tracking_week_minutes_short">Хвилини</string>
     <string name="tracking_week_meters">Метри</string>
     <string name="tracking_sessions_title">Тренування</string>
+    <string name="settings_sections">Перейти до розділу</string>
     <string name="settings_profile">Профіль</string>
     <string name="settings_display_name">Відображуване ім’я</string>
     <string name="settings_height">Зріст (см)</string>
@@ -1078,6 +1079,7 @@
     <string name="strava_connect">Підключити Strava</string>
     <string name="strava_disconnect">Від’єднати</string>
     <string name="strava_connected">Підключено</string>
+    <string name="strava_connected_hint">Ви обираєте, які тренування публікувати у Strava. Makarra не читає дані Strava.</string>
     <string name="strava_hint">Відкриється браузер. Увійдіть у Strava і дозвольте публікацію. Makarra не читає дані Strava.</string>
     <string name="strava_export_title">Експортувати в Strava</string>
     <string name="strava_start_time">Час початку (HH:MM)</string>
