@@ -1,12 +1,9 @@
 package dev.stammkneipe.makarra.ui.exercises
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -28,22 +25,13 @@ fun ExerciseInfoDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            when {
-                loading ->
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                exercise != null ->
-                    ExerciseDetailScreen(
-                        state = ExerciseDetailState.Shown(exercise),
-                        onBack = onDismiss,
-                    )
-                else ->
-                    ExerciseDetailScreen(
-                        state = ExerciseDetailState.Missing,
-                        onBack = onDismiss,
-                    )
-            }
+            val state =
+                when {
+                    loading -> ExerciseDetailState.Loading
+                    exercise != null -> ExerciseDetailState.Shown(exercise)
+                    else -> ExerciseDetailState.Missing
+                }
+            ExerciseDetailScreen(state, onBack = onDismiss)
         }
     }
 }

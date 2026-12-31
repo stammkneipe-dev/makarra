@@ -1,13 +1,16 @@
 package dev.stammkneipe.makarra.ui.exercises
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -17,14 +20,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Gym
-import dev.stammkneipe.makarra.ui.dashColors
+import dev.stammkneipe.makarra.ui.Dash
 
 /**
  * #363: the shared active gym name with a direct switch to any existing gym or "Keine Präferenz".
@@ -37,9 +42,9 @@ fun ExerciseGymSelector(modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
     val activeGym = selection.gyms.firstOrNull { it.id == selection.activeGymId }
     val activeName = activeGym?.name ?: stringResource(R.string.catalog_gym_no_preference)
-    Column(modifier.padding(horizontal = 16.dp)) {
+    Column(modifier) {
         Box {
-            GymSelectorChip(stringResource(R.string.catalog_gym_label, activeName), expanded) {
+            GymSelectorLabel(stringResource(R.string.catalog_gym_label, activeName)) {
                 expanded = true
             }
             GymMenu(selection.gyms, activeGym, expanded, onDismiss = { expanded = false }) {
@@ -47,46 +52,39 @@ fun ExerciseGymSelector(modifier: Modifier = Modifier) {
             }
         }
         if (selection.switching) {
-            Text(
-                stringResource(R.string.catalog_gym_switching),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            CatalogMessage(stringResource(R.string.catalog_gym_switching), error = false)
         }
         selection.failure?.let { failure ->
-            Text(
-                failure.toCatalogFailure().text(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
+            CatalogMessage(failure.toCatalogFailure().text(), error = true)
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class) // FilterChip is still experimental in Material 3.
 @Composable
-private fun GymSelectorChip(
+private fun GymSelectorLabel(
     label: String,
-    expanded: Boolean,
     onOpen: () -> Unit,
 ) {
-    FilterChip(
-        selected = expanded,
-        onClick = onOpen,
-        label = { Text(label) },
-        trailingIcon = {
-            Icon(
-                painterResource(R.drawable.ic_expand),
-                contentDescription = stringResource(R.string.catalog_gym_switch),
-            )
-        },
-        colors =
-            FilterChipDefaults.filterChipColors(
-                selectedContainerColor = dashColors().kraftFill,
-                selectedLabelColor = Color.White,
-                selectedTrailingIconColor = Color.White,
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dash.touchTarget)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.catalog_gym_switch),
+                onClick = onOpen,
             ),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dash.gap),
+    ) {
+        Image(painterResource(R.drawable.share_plate_mark), contentDescription = null, modifier = Modifier.size(40.dp))
+        Text(
+            label,
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        )
+        Icon(painterResource(R.drawable.ic_expand), contentDescription = null)
+    }
 }
 
 @Composable

@@ -58,6 +58,10 @@
     <string name="login_error_storage">The sign-in could not be saved on this device.</string>
     <string name="offline_banner">Offline. The app shows the last state.</string>
     <string name="catalog_title">Exercises</string>
+    <string name="catalog_tab_all">All · %1$d</string>
+    <string name="catalog_tab_own">My exercises · %1$d</string>
+    <string name="catalog_empty_own">No custom exercises yet</string>
+    <string name="catalog_clear_search">Clear search</string>
     <string name="catalog_entry_summary">Catalog, own exercises, and machine settings</string>
     <string name="catalog_search">Search</string>
     <string name="catalog_empty">No exercise found</string>

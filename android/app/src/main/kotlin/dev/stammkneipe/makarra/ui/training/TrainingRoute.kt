@@ -2,11 +2,8 @@ package dev.stammkneipe.makarra.ui.training
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -23,8 +20,8 @@ import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.SessionProposalEntry
+import dev.stammkneipe.makarra.ui.JournalBar
 import dev.stammkneipe.makarra.ui.TabContent
-import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
 import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
@@ -143,7 +140,6 @@ private fun NavGraphBuilder.builderRoute(
 }
 
 /** #154's [ExercisePicker] without bike exercises: a bike ride is a session of its own, not a set. */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 private fun PickExerciseScreen(
     load: suspend () -> List<Exercise>,
@@ -158,12 +154,7 @@ private fun PickExerciseScreen(
         value = load().filter { it.kind != ExerciseKind.Bike }
     }
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.training_add_exercise)) },
-                navigationIcon = { BackButton(onBack) },
-            )
-        },
+        topBar = { JournalBar(stringResource(R.string.training_add_exercise), onBack) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding -> ExercisePicker(exercises, onPick, Modifier.padding(padding).fillMaxSize(), create) }
 }

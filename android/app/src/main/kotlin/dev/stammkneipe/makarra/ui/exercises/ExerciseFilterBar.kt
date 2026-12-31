@@ -28,6 +28,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ExerciseEquipment
@@ -36,6 +38,7 @@ import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.toggleEquipment
 import dev.stammkneipe.makarra.model.toggleHome
 import dev.stammkneipe.makarra.model.toggleMuscle
+import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.dashColors
 
 /**
@@ -50,10 +53,11 @@ fun ExerciseFilterBar(
     onFiltersChange: (ExerciseFilters) -> Unit,
     equipmentFreeAvailable: Boolean,
     modifier: Modifier = Modifier,
+    onClearFilters: () -> Unit = { onFiltersChange(ExerciseFilters()) },
 ) {
     Column(modifier.fillMaxWidth()) {
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Dash.pad),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -62,7 +66,7 @@ fun ExerciseFilterBar(
             HomeShortcutChip(filters, onFiltersChange, equipmentFreeAvailable)
             if (!filters.isEmpty) {
                 TextButton(
-                    onClick = { onFiltersChange(ExerciseFilters()) },
+                    onClick = onClearFilters,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 ) {
                     Text(stringResource(R.string.catalog_filter_clear))
@@ -72,7 +76,7 @@ fun ExerciseFilterBar(
         if (!equipmentFreeAvailable) {
             Text(
                 stringResource(R.string.catalog_filter_refresh_hint),
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = Dash.pad),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -145,6 +149,7 @@ private fun EquipmentFilterMenu(
                             enabled = enabled,
                         )
                     },
+                    modifier = Modifier.semantics { toggleableState = ToggleableState(option in filters.equipment) },
                     enabled = enabled,
                     onClick = {
                         if (enabled) {
@@ -190,6 +195,7 @@ private fun MuscleFilterMenu(
             Muscle.entries.forEach { muscle ->
                 DropdownMenuItem(
                     text = { Text(stringResource(muscle.label())) },
+                    modifier = Modifier.semantics { toggleableState = ToggleableState(muscle in filters.muscles) },
                     leadingIcon = {
                         Checkbox(checked = muscle in filters.muscles, onCheckedChange = null)
                     },
