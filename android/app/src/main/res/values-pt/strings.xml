@@ -551,7 +551,7 @@
     <string name="onboarding_next">Continuar</string>
     <string name="onboarding_welcome_title">Bem-vindo ao Makarra</string>
     <string name="onboarding_welcome_body">O Makarra é o seu diário de musculação: registre séries, cronometre descansos e veja o progresso. Bike, natação e peso também.</string>
-    <string name="onboarding_welcome_how">Algumas perguntas rápidas e o Makarra sugere um plano. Você pode mudar tudo depois em Configurações.</string>
+    <string name="onboarding_welcome_how">O treinador de IA pode sugerir um plano após algumas perguntas. Você também pode montar seu próprio plano e mudar tudo depois em Configurações.</string>
     <string name="onboarding_frequency_title">Quantas vezes por semana?</string>
     <string name="onboarding_frequency_hint">Um ou dois dias por semana já ajudam muito. Escolha o que você consegue manter.</string>
     <string name="onboarding_frequency_1">1×</string>

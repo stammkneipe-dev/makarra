@@ -551,7 +551,7 @@
     <string name="onboarding_next">Continue</string>
     <string name="onboarding_welcome_title">Welcome to Makarra</string>
     <string name="onboarding_welcome_body">Makarra is your strength training log: log sets, time rests, see progress. Rides, swims and bodyweight come along.</string>
-    <string name="onboarding_welcome_how">A few short questions, then Makarra suggests a plan. You can change everything later in Settings.</string>
+    <string name="onboarding_welcome_how">The AI coach can suggest a training plan after a few questions. You can also plan on your own and change everything later in Settings.</string>
     <string name="onboarding_frequency_title">How often per week?</string>
     <string name="onboarding_frequency_hint">One or two days a week already help a lot. Pick what you can keep up.</string>
     <string name="onboarding_frequency_1">1×</string>

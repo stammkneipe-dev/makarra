@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 internal fun JournalHeader(
     title: String,
     subtitle: String? = null,
+    actions: @Composable () -> Unit = { LocalProfileAccess.current?.invoke() },
 ) {
     Row(
         Modifier
@@ -59,7 +60,7 @@ internal fun JournalHeader(
                 )
             }
         }
-        LocalProfileAccess.current?.invoke()
+        actions()
     }
 }
 

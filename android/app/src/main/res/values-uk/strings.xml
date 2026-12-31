@@ -551,7 +551,7 @@
     <string name="onboarding_next">Далі</string>
     <string name="onboarding_welcome_title">Ласкаво просимо до Makarra</string>
     <string name="onboarding_welcome_body">Makarra — твій щоденник силових тренувань: записуй підходи, засікай відпочинок, бач прогрес. Велосипед, плавання і вага теж.</string>
-    <string name="onboarding_welcome_how">Кілька коротких запитань, і Makarra запропонує план. Усе можна змінити пізніше в налаштуваннях.</string>
+    <string name="onboarding_welcome_how">ШІ-тренер може запропонувати план після кількох запитань. Можна також скласти план самостійно й пізніше все змінити в налаштуваннях.</string>
     <string name="onboarding_frequency_title">Скільки разів на тиждень?</string>
     <string name="onboarding_frequency_hint">Один-два дні на тиждень уже багато дають. Обери те, що справді втримаєш.</string>
     <string name="onboarding_frequency_1">1×</string>

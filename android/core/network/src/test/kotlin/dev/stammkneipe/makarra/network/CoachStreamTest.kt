@@ -3,6 +3,9 @@ package dev.stammkneipe.makarra.network
 import dev.stammkneipe.makarra.model.ApiFailure
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.Headers.Companion.headersOf
@@ -12,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** The coach stream contract: SSE events, the JSON fallback of today's worker, and offline reasons. */
 class CoachStreamTest {
@@ -120,6 +124,30 @@ class CoachStreamTest {
         val request = server.takeRequest()
         assertEquals("text/event-stream", request.headers["Accept"])
         assertEquals("/api/coach/messages", request.url.encodedPath)
+    }
+
+    @Test
+    fun coachRequestsCarryOnlyTheMessageAndExplicitIntroFields() {
+        fun body(
+            message: String,
+            answers: AiAnswers? = null,
+            kickoff: Boolean = false,
+        ): JsonObject {
+            val reply = """{"text":"OK","card":null}"""
+            server.enqueue(MockResponse(200, headersOf("Content-Type", "application/json"), reply))
+            runBlocking { api.aiStream(message, answers, kickoff).toList() }
+            val request = server.takeRequest()
+            val sent = Json.parseToJsonElement(request.body?.utf8().orEmpty()).jsonObject
+            assertTrue(sent.containsKey("id"))
+            return JsonObject(sent - "id")
+        }
+
+        assertEquals(Json.parseToJsonElement("""{"message":"Hallo"}"""), body("Hallo"))
+        assertEquals(Json.parseToJsonElement("""{"message":"","kickoff":"onboarding"}"""), body("", kickoff = true))
+        assertEquals(
+            Json.parseToJsonElement("""{"message":"Plan","onboarding":{"frequency":3,"equipment":"Gym","target":2}}"""),
+            body("Plan", AiAnswers(3, "Gym", 2)),
+        )
     }
 
     @Test
