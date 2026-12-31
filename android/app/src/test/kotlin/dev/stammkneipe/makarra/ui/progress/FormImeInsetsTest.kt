@@ -7,8 +7,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.compose.rememberNavController
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.TrendResponse
+import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.PhoneTabs
 import dev.stammkneipe.makarra.ui.dispatchInsets
@@ -30,7 +31,7 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The weight form's scroll viewport ends directly above the IME; the save button stays reachable. */
+/** The scroll viewport ends at the pinned save button, and its bottom padding ends at the IME. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-w411dp-h891dp")
 class FormImeInsetsTest {
@@ -78,7 +79,7 @@ class FormImeInsetsTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Eintragen").performClick()
+        compose.onNodeWithText("Wiegen").performClick()
         compose.waitForIdle()
     }
 
@@ -89,20 +90,43 @@ class FormImeInsetsTest {
         compose.dispatchInsets(statusPx = (24 * density).toInt(), navigationPx = (24 * density).toInt(), imePx = imePx)
 
         val save = compose.onNodeWithText("Sichern")
-        save.performScrollTo()
         save.assertIsDisplayed()
         val rootHeight =
             compose
                 .onRoot()
                 .fetchSemanticsNode()
                 .boundsInRoot.height
-        val viewportBottom =
+        val viewport =
             compose
                 .onAllNodes(hasScrollAction())
                 .fetchSemanticsNodes()
-                .maxOf { it.boundsInRoot.bottom }
+                .maxBy { it.boundsInRoot.bottom }
+                .boundsInRoot
+        val saveBounds = save.fetchSemanticsNode().boundsInRoot
+        assertEquals(saveBounds.top, viewport.bottom, 1f, "form fields must scroll up to the pinned button")
+        val viewportBottom = saveBounds.bottom + Dash.gap.value * density
         val gap = rootHeight - imePx - viewportBottom
         assertTrue(gap >= -1f, "form overlaps IME: gap=$gap")
         assertEquals(0f, gap, 1f, "form viewport wastes $gap px above the IME")
+
+        val fields = compose.onAllNodes(hasSetTextAction())
+        val lastField = fields[fields.fetchSemanticsNodes().lastIndex]
+        lastField.performScrollTo()
+        compose.waitForIdle()
+        save.assertIsDisplayed()
+        lastField.assertIsDisplayed()
+        val fieldBounds = lastField.fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            fieldBounds.top >= viewport.top - 1f,
+            "field scrolls above the form viewport: ${fieldBounds.top} < ${viewport.top}",
+        )
+        assertTrue(
+            fieldBounds.bottom <= viewport.bottom + 1f,
+            "field hides behind the pinned button: ${fieldBounds.bottom} > ${viewport.bottom}",
+        )
+        assertTrue(
+            fieldBounds.bottom <= rootHeight - imePx + 1f,
+            "field overlaps IME: ${fieldBounds.bottom} > ${rootHeight - imePx}",
+        )
     }
 }

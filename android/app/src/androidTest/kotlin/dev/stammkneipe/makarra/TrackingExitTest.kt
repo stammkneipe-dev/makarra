@@ -1,12 +1,12 @@
 package dev.stammkneipe.makarra
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Room
@@ -93,11 +93,10 @@ class TrackingExitTest {
 
     private fun tap(label: String) = compose.onAllNodesWithText(label).onFirst().performClick()
 
-    /** The save button sits below the fields; with the keyboard up it may be scrolled out. */
     private fun save() =
         compose
             .onNodeWithText(text(R.string.tracking_save))
-            .performScrollTo()
+            .assertIsDisplayed()
             .performClick()
 
     private fun show() {
@@ -136,12 +135,12 @@ class TrackingExitTest {
         // Weight: the server's trend, then a weigh-in for a taken day → exactly one PATCH.
         waitFor(context.getString(R.string.weight_slope, "-0.1"))
         shot("weight")
-        tap(text(R.string.weight_add))
+        tap(text(R.string.tracking_add_entry))
         compose.onNodeWithText(text(R.string.weight_field_kg)).performTextInput("82,4")
         shot("weight-sheet")
         save()
         compose.waitUntil(TIMEOUT) { calls("PATCH").isNotEmpty() }
-        waitFor(text(R.string.weight_add))
+        waitFor(text(R.string.tracking_add_entry))
         assertEquals(1, calls("POST /api/bodyweight").size)
         assertEquals(1, calls("PATCH /api/bodyweight/w1").size)
         assertTrue(calls("PATCH").single().contains(""""weight_kg":82.4"""), calls("PATCH").single())

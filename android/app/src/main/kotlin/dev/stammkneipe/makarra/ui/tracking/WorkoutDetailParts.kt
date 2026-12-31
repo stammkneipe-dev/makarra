@@ -3,8 +3,6 @@ package dev.stammkneipe.makarra.ui.tracking
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextDirection
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.BikeSession
 import dev.stammkneipe.makarra.model.CalendarDate
@@ -38,9 +37,10 @@ import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SwimSession
 import dev.stammkneipe.makarra.model.WeekStat
+import dev.stammkneipe.makarra.ui.Dark
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.JournalBar
+import dev.stammkneipe.makarra.ui.JournalPanel
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.currentLocale
@@ -56,42 +56,59 @@ import java.time.format.FormatStyle
 
 @Composable
 internal fun RideCard(ride: BikeSession) {
-    DashCard {
-        Labeled(R.string.history_duration, stringResource(R.string.tracking_minutes, ride.durationMin))
+    JournalPanel {
+        TrackingLead(
+            stringResource(R.string.tracking_page_bike),
+            stringResource(R.string.tracking_minutes, ride.durationMin),
+            labelColor = Dark.rad,
+        )
         ride.distanceKm?.let {
-            Labeled(R.string.history_distance, stringResource(R.string.tracking_km, oneDecimal(it, currentLocale())))
+            TrackingValue(
+                stringResource(R.string.history_distance),
+                stringResource(R.string.tracking_km, oneDecimal(it, currentLocale())),
+            )
         }
-        ride.kcal?.let { Labeled(R.string.history_energy, stringResource(R.string.tracking_kcal, it)) }
-        ride.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        ride.kcal?.let {
+            TrackingValue(stringResource(R.string.history_energy), stringResource(R.string.tracking_kcal, it))
+        }
     }
+    EnduranceNotes(ride.notes)
 }
 
 @Composable
 internal fun SwimCard(swim: SwimSession) {
-    DashCard {
-        Labeled(R.string.history_duration, stringResource(R.string.tracking_minutes, swim.durationMin))
-        swim.distanceM?.let { Labeled(R.string.history_distance, stringResource(R.string.tracking_meters, it)) }
-        DefaultSwimRules.pace(swim.durationMin, swim.distanceM)?.let {
-            Labeled(R.string.history_pace, stringResource(R.string.history_pace_value, it))
+    JournalPanel {
+        TrackingLead(
+            stringResource(R.string.tracking_page_swim),
+            stringResource(R.string.tracking_minutes, swim.durationMin),
+            labelColor = Dark.wasser,
+        )
+        swim.distanceM?.let {
+            TrackingValue(stringResource(R.string.history_distance), stringResource(R.string.tracking_meters, it))
         }
-        Labeled(
-            R.string.history_pool,
+        DefaultSwimRules.pace(swim.durationMin, swim.distanceM)?.let {
+            TrackingValue(stringResource(R.string.history_pace), stringResource(R.string.history_pace_value, it))
+        }
+        TrackingValue(
+            stringResource(R.string.history_pool),
             swim.poolLengthM?.let { stringResource(R.string.tracking_meters, it) }
                 ?: stringResource(R.string.history_pool_open),
         )
-        swim.kcal?.let { Labeled(R.string.history_energy, stringResource(R.string.tracking_kcal, it)) }
-        swim.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        swim.kcal?.let {
+            TrackingValue(stringResource(R.string.history_energy), stringResource(R.string.tracking_kcal, it))
+        }
     }
+    EnduranceNotes(swim.notes)
 }
 
 @Composable
-private fun Labeled(
-    label: Int,
-    value: String,
-) {
-    Row(Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
+private fun EnduranceNotes(notes: String?) {
+    if (!notes.isNullOrBlank()) {
+        Text(
+            notes,
+            Modifier.padding(top = Dash.pad),
+            style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+        )
     }
 }
 
