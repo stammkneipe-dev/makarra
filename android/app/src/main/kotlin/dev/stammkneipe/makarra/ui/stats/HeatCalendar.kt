@@ -108,7 +108,7 @@ internal data class MonthlyRecap(
     val minutes: Int,
     val longestStreak: Int,
 ) {
-    fun title(locale: Locale): String = month.month.getDisplayName(TextStyle.FULL, locale) + " " + month.year
+    fun title(locale: Locale): String = month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale) + " " + month.year
 
     fun heatWeeks(days: List<TrainingDay>): List<HeatWeek> = heatWeeks(days, month.atDay(1), month.atEndOfMonth())
 

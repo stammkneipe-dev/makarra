@@ -1,10 +1,23 @@
 package dev.stammkneipe.makarra.ui.share
 
+import android.app.Activity
 import android.app.Application
+import android.content.Intent
 import android.graphics.RectF
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
@@ -14,8 +27,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.ExerciseHistory
@@ -32,6 +49,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.test.assertEquals
@@ -288,6 +306,94 @@ class ShareEditorTest {
 
         assertEquals(ShareStyle.Exercises, current.style)
         assertEquals(ShareFormat.Feed, current.format)
+    }
+
+    @Test
+    fun exportsAreDisabledUntilTheCurrentPreviewIsReady() {
+        showControls()
+        compose.onNodeWithText("Teilen").assertIsNotEnabled()
+        compose.onNodeWithText("In Galerie sichern").assertIsNotEnabled()
+        compose.onNodeWithText("Bestleistung").assertDoesNotExist()
+        compose.onNodeWithText("Woche").assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun tabsPreserveTheChosenExerciseAndExposeTheActualFigures() {
+        shareTestApp()
+        compose.setContent { MakarraTheme { ShareEditor(session) {} } }
+        compose.onNode(hasContentDescription("Übung: Kniebeuge")).performClick()
+        compose.onNodeWithText("Bankdrücken").performClick()
+        compose.onNodeWithText("Übungen").performClick().assertIsSelected()
+        compose.onNodeWithText("Minimal").performClick().assertIsSelected()
+        compose.onNode(hasContentDescription("Übung: Bankdrücken")).assertExists()
+        val featured = hasContentDescription("Bankdrücken. 85 kg × 3", substring = true)
+        compose.waitUntil(10_000) { compose.onAllNodes(featured).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(featured).assertIsDisplayed()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun anUnreadablePhotoReportsFailureAndKeepsTheLastUsableBackground() {
+        val missing = Uri.fromFile(File(shareTestApp().cacheDir, "missing.png"))
+        val registry =
+            object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int,
+                    contract: ActivityResultContract<I, O>,
+                    input: I,
+                    options: ActivityOptionsCompat?,
+                ) {
+                    dispatchResult(requestCode, Activity.RESULT_OK, Intent().setData(missing))
+                }
+            }
+        val owner =
+            object : ActivityResultRegistryOwner {
+                override val activityResultRegistry = registry
+            }
+        compose.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                MakarraTheme { ShareEditor(session) {} }
+            }
+        }
+        compose.onNode(hasContentDescription("Hintergrund")).performClick()
+        compose.onNodeWithText("Papier").performClick()
+        compose.onNode(hasContentDescription("Foto wählen")).performClick()
+        val error = hasText("Das Foto konnte nicht geöffnet werden.", substring = true)
+        compose.waitUntil(10_000) { compose.onAllNodes(error).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("OK").performClick()
+        compose.onNode(hasContentDescription("Textfarbe: Schwarz")).assertExists()
+        compose.onNodeWithText("Papier").assertIsDisplayed()
+        compose.onNodeWithText("Teilen").assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "de-w320dp-h640dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun largeTypeLeavesBothActionsReachableWithoutClipping() {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.6f)) {
+                MakarraTheme {
+                    ShareFrame(header = {}, preview = {}, footer = { stacked ->
+                        ExportButtons(stacked = stacked, enabled = true, save = {}, share = {})
+                    })
+                }
+            }
+        }
+        val save = compose.onNodeWithText("In Galerie sichern").assertIsDisplayed()
+        val share = compose.onNodeWithText("Teilen").assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        save.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+        val result = layouts.single()
+        val lastLine = result.lineCount - 1
+        assertEquals("In Galerie sichern".length, result.getLineEnd(lastLine, visibleEnd = true))
+        repeat(result.lineCount) { line ->
+            assertTrue(!result.isLineEllipsized(line))
+            assertTrue(result.getLineLeft(line) >= 0f && result.getLineRight(line) <= result.size.width)
+            assertTrue(result.getLineBottom(line) <= result.size.height)
+        }
+        assertTrue(save.fetchSemanticsNode().boundsInRoot.bottom <= share.fetchSemanticsNode().boundsInRoot.top)
     }
 
     @Test

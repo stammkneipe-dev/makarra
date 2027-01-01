@@ -4,42 +4,46 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.WeekStat
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.JournalPanel
 import dev.stammkneipe.makarra.ui.planning.currentLocale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 
-private val RING_SIZE = 72.dp
 private const val SHARE_FOLDER = "shared"
+private const val PNG_QUALITY = 100
 
-/**
- * The card as the share image shows it (#172): paper background, ink headline and date, one line per
- * exercise, and — only when [week] is non-null — the week's strength count in kraft inside a ring.
- * A null week draws no ring and no count, never a 0/0.
- */
 @Composable
 fun ShareCardPreview(
     session: StrengthSession,
@@ -47,53 +51,54 @@ fun ShareCardPreview(
     title: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    val date = shareDate(session.performedOn, currentLocale())
     val headline = title?.takeIf { it.isNotBlank() }
-    Row(
-        modifier.fillMaxWidth().padding(24.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                headline ?: shareDate(session.performedOn, currentLocale()),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            if (headline != null) {
-                Text(
-                    shareDate(session.performedOn, currentLocale()),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    Box(modifier) {
+        JournalPanel {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dash.row),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+                    Text(
+                        headline ?: date,
+                        Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    )
+                    if (headline != null) Text(date, style = MaterialTheme.typography.bodyLarge)
+                }
+                Image(painterResource(R.drawable.share_plate_mark), null, Modifier.size(56.dp))
             }
+            week?.let { WeekRing(it.strengthSessions) }
+            if (session.exercises.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             session.exercises.forEach { exercise ->
                 Text(
                     exercise.exerciseDisplayName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
                 )
             }
         }
-        week?.let { WeekRing(it.strengthSessions) }
     }
 }
 
 @Composable
 private fun WeekRing(count: Int) {
     val label = stringResource(R.string.share_week, count)
-    Box(
-        Modifier
-            .size(RING_SIZE)
-            .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+    Row(
+        Modifier.semantics(mergeDescendants = true) { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(Dash.gap),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            count.toString(),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        Box(
+            Modifier
+                .sizeIn(minWidth = Dash.touchTarget, minHeight = Dash.touchTarget)
+                .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                .padding(Dash.row),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(count.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        }
+        Text(stringResource(R.string.share_this_week), style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -112,19 +117,22 @@ fun ShareCard(
     ShareEditor(session, onDismiss)
 }
 
-/**
- * Writes [bitmap] as a PNG to the cache under [fileName] and opens the system share sheet for it.
- * The returned file belongs to the caller, who deletes it when the sheet or dialog closes.
- */
-internal fun sharePng(
+/** Encode off the main thread. A cancelled editor must not launch its chooser or keep a partial file. */
+internal suspend fun sharePng(
     context: Context,
     bitmap: Bitmap,
     fileName: String,
 ): File? {
-    val target = shareFile(context, bitmap, fileName)
-    return target?.let { png ->
-        try {
-            val uri = FileProvider.getUriForFile(context, context.packageName + ".files", png)
+    val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
+    val target = File(folder, fileName)
+    var sent = false
+    return try {
+        val written =
+            withContext(Dispatchers.IO) {
+                FileOutputStream(target).use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
+            }
+        if (written) {
+            val uri = FileProvider.getUriForFile(context, context.packageName + ".files", target)
             val send =
                 Intent(Intent.ACTION_SEND)
                     .setType("image/png")
@@ -132,32 +140,18 @@ internal fun sharePng(
                     .putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.share_share))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             context.startActivity(Intent.createChooser(send, context.getString(R.string.share_share)))
-            png
-        } catch (ignored: ActivityNotFoundException) {
-            png.delete()
-            null
-        } catch (ignored: IllegalArgumentException) {
-            png.delete()
-            null
+            sent = true
         }
-    }
-}
-
-/** The PNG in `cache/shared/`; the caller deletes it when the sheet or dialog closes. */
-private fun shareFile(
-    context: Context,
-    bitmap: Bitmap,
-    fileName: String,
-): File? {
-    val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
-    val target = File(folder, fileName)
-    return try {
-        FileOutputStream(target).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, out) }
-        target
-    } catch (ignored: IOException) {
-        target.delete()
+        target.takeIf { sent }
+    } catch (ignored: ActivityNotFoundException) {
         null
+    } catch (ignored: IllegalArgumentException) {
+        null
+    } catch (ignored: SecurityException) {
+        null
+    } catch (ignored: IOException) {
+        null
+    } finally {
+        if (!sent) target.delete()
     }
 }
-
-private const val PNG_QUALITY = 100

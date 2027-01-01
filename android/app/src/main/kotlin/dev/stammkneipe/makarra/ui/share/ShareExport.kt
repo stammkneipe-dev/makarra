@@ -1,5 +1,6 @@
 package dev.stammkneipe.makarra.ui.share
 
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -40,6 +41,8 @@ internal fun decodePhoto(
         }
     } catch (ignored: IOException) {
         null
+    } catch (ignored: SecurityException) {
+        null
     } catch (ignored: IllegalArgumentException) {
         null
     }
@@ -71,17 +74,31 @@ internal fun saveToGallery(
             put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/" + GALLERY_FOLDER)
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
-    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
-    val written =
-        try {
-            resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_FULL, it) } == true
-        } catch (ignored: IOException) {
-            false
-        }
-    if (written) {
-        resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
-    } else {
-        resolver.delete(uri, null, null)
+    return try {
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+        resolver.publish(uri, bitmap)
+    } catch (ignored: IOException) {
+        false
+    } catch (ignored: SecurityException) {
+        false
+    } catch (ignored: IllegalArgumentException) {
+        false
     }
-    return written
+}
+
+private fun ContentResolver.publish(
+    uri: Uri,
+    bitmap: Bitmap,
+): Boolean {
+    var published = false
+    try {
+        val written = openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_FULL, it) }
+        if (written == true) {
+            val ready = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+            published = update(uri, ready, null, null) > 0
+        }
+        return published
+    } finally {
+        if (!published) delete(uri, null, null)
+    }
 }

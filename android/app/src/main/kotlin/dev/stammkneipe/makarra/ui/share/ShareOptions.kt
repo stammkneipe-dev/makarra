@@ -1,5 +1,6 @@
 package dev.stammkneipe.makarra.ui.share
 
+import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
@@ -50,6 +51,26 @@ enum class ShareFormat(
 ) {
     Story(EXPORT_WIDTH, STORY_HEIGHT, R.string.share_format_story),
     Feed(EXPORT_WIDTH, FEED_HEIGHT, R.string.share_format_feed),
+}
+
+/** What sits behind the overlay: the user's photo, or a plain background so sharing works without one. */
+sealed interface ShareBackground {
+    data class Photo(
+        val bitmap: Bitmap,
+    ) : ShareBackground
+
+    data object Paper : ShareBackground
+
+    data object Dark : ShareBackground
+
+    /** The text colour that reads on a plain background; a photo keeps the user's choice. */
+    val suggestedTint: OverlayTint?
+        get() =
+            when (this) {
+                is Photo -> null
+                Paper -> OverlayTint.Black
+                Dark -> OverlayTint.White
+            }
 }
 
 /** The colour of the overlay text. */
@@ -106,9 +127,9 @@ data class ShareOptions(
     val corner: LockupCorner get() = chosenCorner ?: LockupCorner.default(edge)
 }
 
-/** The bold wordmark of the corner lockup; 40 px as on iOS. */
-internal const val WORD_SIZE = 40f
-private const val LOCKUP_WIDTH = 320f
+/** The bold wordmark of the corner lockup; sized for the exported canvas. */
+internal const val WORD_SIZE = 52f
+private const val LOCKUP_WIDTH = 360f
 private const val LAYOUT_GAP = 32f
 private const val PLATE_FACTOR = 1.6f
 private const val WEIGHT_BOLD = 700

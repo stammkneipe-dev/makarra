@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -49,6 +50,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -151,14 +153,15 @@ internal fun PostedScreen(
                 .padding(EDGE),
         ) {
             state.notice?.let { NoticeBanner(it, onDismissNotice) }
-            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
-                ShareCardPreview(state.session, state.week, state.title)
-            }
+            ShareCardPreview(state.session, state.week)
             Spacer(Modifier.height(GAP))
             ProminentButton(
                 onClick = { showShare = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
-            ) { Text(stringResource(R.string.share_share)) }
+            ) {
+                Icon(painterResource(R.drawable.ic_share), contentDescription = null)
+                Text(stringResource(R.string.share_share), Modifier.padding(start = GAP))
+            }
             // iOS FinishedWorkoutSection: "Als Vorlage speichern" right after sharing.
             if (canSaveTemplate) {
                 Spacer(Modifier.height(GAP))

@@ -547,10 +547,15 @@
     <string name="stats_milestone_streak">Серія: %1$d днів</string>
     <string name="recap_share">Поділитися підсумком місяця</string>
     <string name="recap_title">Підсумок місяця</string>
-    <string name="recap_sessions">Тренування</string>
+    <plurals name="recap_sessions">
+        <item quantity="one">%1$d тренування</item>
+        <item quantity="few">%1$d тренування</item>
+        <item quantity="many">%1$d тренувань</item>
+        <item quantity="other">%1$d тренування</item>
+    </plurals>
     <string name="recap_training_days">Днів тренувань: %1$d</string>
     <string name="recap_minutes">Хвилин: %1$d</string>
-    <string name="recap_streak">Серія: %1$d днів</string>
+    <string name="recap_streak">Днів поспіль: %1$d</string>
     <string name="onboarding_skip">Пропустити</string>
     <string name="onboarding_step_of">Крок %1$d з %2$d</string>
     <string name="onboarding_next">Далі</string>
@@ -702,6 +707,8 @@
     <string name="share_saved_text">Зображення тепер у Зображення/Makarra.</string>
     <string name="share_not_saved_title">Не збережено</string>
     <string name="share_not_saved_text">Зображення не вдалося зберегти. Спробуй ще раз.</string>
+    <string name="share_failed">Не вдалося поділитися зображенням. Спробуй ще раз.</string>
+    <string name="share_photo_failed">Не вдалося відкрити фото. Вибери інше фото.</string>
     <!-- parity-c -->
     <string name="planning_plan_title">Запланувати тренування</string>
     <string name="planning_plan_saved_today">План збережено на сьогодні</string>

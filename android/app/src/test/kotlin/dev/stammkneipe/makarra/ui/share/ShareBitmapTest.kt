@@ -2,9 +2,15 @@ package dev.stammkneipe.makarra.ui.share
 
 import android.app.Application
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,12 +20,17 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
+import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.TrainingDay
 import dev.stammkneipe.makarra.model.WeekStat
+import dev.stammkneipe.makarra.ui.DarkColors
+import dev.stammkneipe.makarra.ui.LightColors
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.stats.MonthlyRecap
 import dev.stammkneipe.makarra.ui.stats.assertKeysShip
@@ -32,11 +43,20 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.YearMonth
+import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 private const val EDITOR_RENDER_MS = 10_000L
+
+/** AndroidX caches roots by authority; Robolectric gives each test a different cache directory. */
+internal fun shareTestApp(): Application {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    val info = requireNotNull(app.packageManager.resolveContentProvider(app.packageName + ".files", 0))
+    FileProvider().attachInfo(app, info)
+    return app
+}
 
 /** #172 acceptance: a real bitmap, no ring for a null week, and no external asset call. */
 @RunWith(RobolectricTestRunner::class)
@@ -118,6 +138,19 @@ class ShareBitmapTest {
     }
 
     @Test
+    fun recapLabelsUseTheMonthNameAndWorkoutCountForTheLocale() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val recap = MonthlyRecap.from(emptyList(), YearMonth.of(2026, 12))
+        val ukrainian = Locale.forLanguageTag("uk")
+        val resources = app.createConfigurationContext(Configuration().apply { setLocale(ukrainian) }).resources
+        assertEquals("грудень 2026", recap.title(ukrainian))
+        assertEquals("1 Training", app.resources.getQuantityString(R.plurals.recap_sessions, 1, 1))
+        assertEquals("2 Trainings", app.resources.getQuantityString(R.plurals.recap_sessions, 2, 2))
+        assertEquals("3 тренування", resources.getQuantityString(R.plurals.recap_sessions, 3, 3))
+        assertEquals("14 тренувань", resources.getQuantityString(R.plurals.recap_sessions, 14, 14))
+    }
+
+    @Test
     fun theRecapLayoutStaysInsideTheSafeZone() {
         val layout = MonthlyRecapLayout()
 
@@ -164,23 +197,93 @@ class ShareBitmapTest {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun theFirstShareKeepsItsPngUntilTheEditorCloses() {
-        val app = ApplicationProvider.getApplicationContext<Application>()
+        val app = shareTestApp()
         val png = File(app.cacheDir, "shared/workout-share.png")
         png.delete()
         compose.setContent { MakarraTheme { ShareCard(session(), week, onDismiss = {}) } }
         val share = compose.onAllNodesWithText("Teilen").filter(hasClickAction()).onFirst()
         compose.waitUntil(EDITOR_RENDER_MS) { SemanticsProperties.Disabled !in share.fetchSemanticsNode().config }
 
-        share.performClick()
-        compose.waitForIdle()
+        share.performScrollTo().assertIsDisplayed().performClick()
+        compose.waitUntil(EDITOR_RENDER_MS) { compose.runOnIdle { shadowOf(app).peekNextStartedActivity() != null } }
 
         val chooser = assertNotNull(shadowOf(app).nextStartedActivity)
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        val send = assertNotNull(chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals("image/png", send.type)
+        assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        val stream = assertNotNull(send.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
+        assertEquals("content", stream.scheme)
+        assertEquals(app.packageName + ".files", stream.authority)
         assertTrue(png.exists(), "First-share PNG was deleted while the recipient still needs it")
 
-        compose.onNodeWithContentDescription("Schließen").performClick()
+        compose
+            .onNodeWithContentDescription("Schließen")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.waitForIdle()
         assertTrue(!png.exists(), "Closing the editor must clean up its PNG")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun changingToFeedSharesTheNewPngAtFeedSize() {
+        val app = shareTestApp()
+        compose.setContent { MakarraTheme { ShareCard(session(), week, onDismiss = {}) } }
+        compose.onNodeWithContentDescription("Format: Story 9:16").performClick()
+        compose.onNodeWithText("Feed 4:5").performClick()
+        val share = compose.onNodeWithText("Teilen")
+        compose.waitUntil(EDITOR_RENDER_MS) { SemanticsProperties.Disabled !in share.fetchSemanticsNode().config }
+        share.performScrollTo().performClick()
+        compose.waitUntil(EDITOR_RENDER_MS) { compose.runOnIdle { shadowOf(app).peekNextStartedActivity() != null } }
+        val png = File(app.cacheDir, "shared/workout-share.png")
+        val image = assertNotNull(BitmapFactory.decodeFile(png.path))
+        assertEquals(1080 to 1350, image.width to image.height)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theArabicCalendarMirrorsDatesAndRetainsHeatLevelsOnBothPapers() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val arabic = app.createConfigurationContext(Configuration().apply { setLocale(Locale.forLanguageTag("ar")) })
+        val days = listOf(TrainingDay(CalendarDate("2026-06-01"), 1, 1, 0, 0, 45, 0, 4))
+        val recap = MonthlyRecap.from(days, YearMonth.of(2026, 6))
+        val grid = MonthlyRecapLayout().gridRect
+        val left = grid.left.toInt() + 24
+        val right = grid.right.toInt() - 24
+        val y = grid.top.toInt() + 24
+        listOf(false, true).forEach { dark ->
+            val colors = if (dark) DarkColors else LightColors
+            val ltr = monthlyRecapBitmap(app, recap, days, dark).asAndroidBitmap()
+            val rtl = monthlyRecapBitmap(arabic, recap, days, dark).asAndroidBitmap()
+            assertEquals(colors.background.toArgb(), rtl.getPixel(0, 0))
+            assertEquals(colors.primary.toArgb(), ltr.getPixel(left, y))
+            assertEquals(colors.primary.toArgb(), rtl.getPixel(right, y))
+            assertEquals(colors.outlineVariant.toArgb(), rtl.getPixel(left, y))
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun anEmptyMonthCanStillBeSharedOnDarkPaper() {
+        val app = shareTestApp()
+        val empty = MonthlyRecap.from(emptyList(), YearMonth.of(2026, 12))
+        compose.setContent { MakarraTheme { MonthlyRecapDialog(empty, emptyList()) {} } }
+        compose
+            .onNodeWithText("Dunkel")
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
+        val share = compose.onNodeWithText("Teilen")
+        compose.waitUntil(EDITOR_RENDER_MS) { SemanticsProperties.Disabled !in share.fetchSemanticsNode().config }
+        compose.onNodeWithContentDescription("0 Trainings. Trainingstage: 0", substring = true).assertExists()
+        share.performScrollTo().performClick()
+        compose.waitUntil(EDITOR_RENDER_MS) { compose.runOnIdle { shadowOf(app).peekNextStartedActivity() != null } }
+        val image = assertNotNull(BitmapFactory.decodeFile(File(app.cacheDir, "shared/monthly-recap.png").path))
+        assertEquals(1080 to 1920, image.width to image.height)
+        assertEquals(DarkColors.background.toArgb(), image.getPixel(0, 0))
     }
 
     @Test

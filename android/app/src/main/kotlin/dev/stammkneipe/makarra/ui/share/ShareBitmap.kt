@@ -17,6 +17,7 @@ import dev.stammkneipe.makarra.ui.LightColors
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.ceil
 
@@ -283,7 +284,7 @@ internal fun shareDate(
     locale: Locale,
 ): String =
     try {
-        LocalDate.parse(date.iso).format(DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", locale))
+        LocalDate.parse(date.iso).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
     } catch (ignored: DateTimeParseException) {
         date.iso
     }
