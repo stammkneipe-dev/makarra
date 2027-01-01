@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -40,6 +40,7 @@ import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.JournalLink
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.share.MonthlyRecapDialog
@@ -103,7 +104,7 @@ internal fun LazyListScope.heatmapSections(weeks: Load<WeeksResponse>) {
     }
     item {
         DashCard {
-            MonthlyRecapSection(response.days, Modifier.padding(Dash.pad))
+            MonthlyRecapSection(response.days)
         }
     }
 }
@@ -258,19 +259,23 @@ internal fun Milestone.title(): String =
         else -> ""
     }
 
-/** "Monatsrückblick teilen": opens the recap dialog for the month of today. */
+/** Use one snapshot for both the month totals and the calendar in the shared image. */
 @Composable
 internal fun MonthlyRecapSection(
     days: List<TrainingDay>,
     modifier: Modifier = Modifier,
 ) {
     if (days.isEmpty()) return
-    var recap by remember { mutableStateOf<MonthlyRecap?>(null) }
-    val month = remember { currentMonth() }
-    TextButton(onClick = { recap = MonthlyRecap.from(days, month) }, modifier = modifier) {
-        Text(stringResource(R.string.recap_share))
+    var open by remember { mutableStateOf(false) }
+    val month = currentMonth()
+    val recap = remember(days, month) { MonthlyRecap.from(days, month) }
+    val total = pluralStringResource(R.plurals.recap_sessions, recap.sessions, recap.sessions)
+    Box(modifier) {
+        JournalLink(
+            title = stringResource(R.string.recap_share),
+            supporting = recap.title(currentLocale()) + " · " + total,
+            onClick = { open = true },
+        )
     }
-    recap?.let { value ->
-        MonthlyRecapDialog(recap = value, days = days, onDismiss = { recap = null })
-    }
+    if (open) MonthlyRecapDialog(recap, days) { open = false }
 }

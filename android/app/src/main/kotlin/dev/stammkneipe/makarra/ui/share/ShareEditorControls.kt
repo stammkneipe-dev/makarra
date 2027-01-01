@@ -1,13 +1,11 @@
 package dev.stammkneipe.makarra.ui.share
 
-import android.graphics.Bitmap
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,164 +13,145 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.kraftSegmentColors
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import dev.stammkneipe.makarra.ui.planning.currentLocale
+import dev.stammkneipe.makarra.ui.planning.dayTitle
+import kotlinx.coroutines.launch
 
-/** The editor's frame: close and the menus on top, the style pager, and the bottom controls (iOS order). */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+/** A single selection drives the named tabs, swipes and export. */
 @Composable
 internal fun EditorScaffold(
     state: EditorState,
     preview: @Composable (ShareStyle) -> Unit,
     actions: EditorActions,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(onClick = actions.close) {
-                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.share_close))
-                    }
-                },
-                actions = { TopControls(state.stats, state.options, actions.change) },
-            )
-        },
-        bottomBar = { BottomControls(state, actions) },
-    ) { padding ->
-        StylePager(state, preview, actions.change, Modifier.padding(padding))
-    }
-}
-
-@Composable
-private fun StylePager(
-    state: EditorState,
-    preview: @Composable (ShareStyle) -> Unit,
-    change: (ShareOptions) -> Unit,
-    modifier: Modifier,
-) {
     val styles = state.styles
     val pager = rememberPagerState(initialPage = styles.indexOf(state.options.style).coerceAtLeast(0)) { styles.size }
-    // The latest options, so a swipe after a format or colour change keeps that change.
     val options by rememberUpdatedState(state.options)
+    val scope = rememberCoroutineScope()
     LaunchedEffect(pager, styles) {
         snapshotFlow { pager.currentPage }.collect { page ->
-            styles.getOrNull(page)?.let { if (it != options.style) change(options.copy(style = it)) }
+            styles.getOrNull(page)?.let { if (it != options.style) actions.change(options.copy(style = it)) }
         }
     }
-    Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
-            Box(
-                Modifier.fillMaxSize().padding(horizontal = Dash.edge, vertical = Dash.row),
-                contentAlignment = Alignment.Center,
+    ShareFrame(
+        header = { WorkoutHeader(state, actions, it) },
+        preview = {
+            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    preview(styles[page])
+                }
+            }
+        },
+        footer = { stacked ->
+            if (styles.size > 1) {
+                StyleTabs(styles, pager.currentPage) { scope.launch { pager.scrollToPage(it) } }
+            }
+            BackgroundControls(state, actions, stacked)
+            val current = styles.getOrNull(pager.currentPage) == options.style
+            ExportButtons(
+                stacked = stacked,
+                enabled = state.rendered != null && !pager.isScrollInProgress && current,
+                save = actions.save,
+                share = actions.share,
+            )
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StyleTabs(
+    styles: List<ShareStyle>,
+    page: Int,
+    select: (Int) -> Unit,
+) {
+    PrimaryScrollableTabRow(
+        selectedTabIndex = page,
+        containerColor = MaterialTheme.colorScheme.background,
+        edgePadding = Dash.row,
+    ) {
+        styles.forEachIndexed { index, style ->
+            Tab(
+                selected = page == index,
+                onClick = { select(index) },
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.heightIn(min = Dash.touchTarget),
             ) {
-                preview(styles[page])
+                Text(
+                    stringResource(style.title),
+                    Modifier.padding(horizontal = Dash.row, vertical = Dash.gap),
+                    style = MaterialTheme.typography.titleSmall,
+                )
             }
         }
-        if (styles.size > 1) PageDots(styles.size, pager.currentPage)
     }
 }
 
 @Composable
-private fun PageDots(
-    count: Int,
-    current: Int,
+private fun WorkoutHeader(
+    state: EditorState,
+    actions: EditorActions,
+    stacked: Boolean,
 ) {
-    Row(Modifier.padding(Dash.row), horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
-        repeat(count) { index ->
-            val color = if (index == current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
-            Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+    ShareHeader(stringResource(R.string.history_share_photo), actions.close) {
+        if (!stacked) AppearanceMenus(state.options, actions.change)
+    }
+    val row = Modifier.fillMaxWidth().padding(horizontal = Dash.pad)
+    if (stacked) {
+        Column(row) {
+            ExerciseChoice(state.stats, state.options, actions.change)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { FormatMenu(state.options, actions.change) }
+                AppearanceMenus(state.options, actions.change)
+            }
+        }
+    } else {
+        Row(row, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { ExerciseChoice(state.stats, state.options, actions.change) }
+            FormatMenu(state.options, actions.change)
         }
     }
 }
 
-/** One page: the export of [options] scaled to fit, keeping its aspect ratio. */
 @Composable
-internal fun StylePreview(
-    background: ShareBackground,
-    stats: WorkoutShareStats,
-    options: ShareOptions,
-    texts: ShareTexts,
-    revision: Int,
-) {
-    val bitmap by produceState<Bitmap?>(null, options, stats, revision) {
-        value = withContext(Dispatchers.Default) { renderShare(background, stats, options, texts) }
-    }
-    val label = stringResource(R.string.share_preview, stringResource(options.style.title))
-    val hint = stringResource(R.string.share_preview_hint)
-    val ratio = options.format.width.toFloat() / options.format.height
-    Box(
-        Modifier
-            .aspectRatio(ratio)
-            .clip(RoundedCornerShape(16.dp))
-            .semantics {
-                contentDescription = label
-                stateDescription = hint
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        val shown = bitmap
-        if (shown == null) {
-            CircularProgressIndicator()
-        } else {
-            Image(
-                shown.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
-/** Minimal's exercise, format, text colour and logo corner, in the iOS order. */
-@Composable
-private fun TopControls(
+private fun ExerciseChoice(
     stats: WorkoutShareStats,
     options: ShareOptions,
     change: (ShareOptions) -> Unit,
@@ -186,8 +165,60 @@ private fun TopControls(
                 stats.exercises.map {
                     MenuChoice(it.name, it.id == featured.id) { change(options.copy(chosenExercise = it.id)) }
                 },
+            text = featured.name,
+        )
+    } else {
+        Text(
+            dayTitle(stats.date, currentLocale()),
+            Modifier.padding(horizontal = Dash.row),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+@Composable
+private fun AppearanceMenus(
+    options: ShareOptions,
+    change: (ShareOptions) -> Unit,
+) {
+    MenuButton(
+        icon = R.drawable.ic_contrast,
+        label = stringResource(R.string.share_tint_label, stringResource(options.tint.title)),
+        items =
+            OverlayTint.entries.map { tint ->
+                MenuChoice(stringResource(tint.title), tint == options.tint) { change(options.copy(tint = tint)) }
+            },
+    )
+    MenuButton(
+        icon = R.drawable.ic_corner,
+        rotation = options.corner.rotation,
+        label = stringResource(R.string.share_corner_label, stringResource(options.corner.title)),
+        items =
+            LockupCorner.entries.map { corner ->
+                MenuChoice(stringResource(corner.title), corner == options.corner) {
+                    change(options.copy(chosenCorner = corner))
+                }
+            },
+    )
+}
+
+private const val QUARTER_TURN = 90f
+
+private val LockupCorner.rotation: Float
+    get() =
+        when (this) {
+            LockupCorner.TopLeading -> 0f
+            LockupCorner.TopTrailing -> QUARTER_TURN
+            LockupCorner.BottomLeading -> -QUARTER_TURN
+            LockupCorner.BottomTrailing -> 2 * QUARTER_TURN
+        }
+
+@Composable
+private fun FormatMenu(
+    options: ShareOptions,
+    change: (ShareOptions) -> Unit,
+) {
     MenuButton(
         icon = R.drawable.ic_aspect_ratio,
         label = stringResource(R.string.share_format_label, stringResource(options.format.title)),
@@ -199,24 +230,6 @@ private fun TopControls(
             },
         text = stringResource(options.format.title),
     )
-    MenuButton(
-        icon = R.drawable.ic_contrast,
-        label = stringResource(R.string.share_tint_label, stringResource(options.tint.title)),
-        items =
-            OverlayTint.entries.map { tint ->
-                MenuChoice(stringResource(tint.title), tint == options.tint) { change(options.copy(tint = tint)) }
-            },
-    )
-    MenuButton(
-        icon = R.drawable.ic_corner,
-        label = stringResource(R.string.share_corner_label, stringResource(options.corner.title)),
-        items =
-            LockupCorner.entries.map { corner ->
-                MenuChoice(stringResource(corner.title), corner == options.corner) {
-                    change(options.copy(chosenCorner = corner))
-                }
-            },
-    )
 }
 
 @Composable
@@ -225,18 +238,28 @@ private fun MenuButton(
     label: String,
     items: List<MenuChoice>,
     text: String? = null,
+    rotation: Float = 0f,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
         if (text == null) {
-            IconButton(onClick = { open = true }) { Icon(painterResource(icon), contentDescription = label) }
+            IconButton(onClick = { open = true }) {
+                Icon(painterResource(icon), contentDescription = label, modifier = Modifier.rotate(rotation))
+            }
         } else {
             TextButton(
                 onClick = { open = true },
-                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = label },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                modifier = Modifier.heightIn(min = Dash.touchTarget).semantics { contentDescription = label },
             ) {
                 Icon(painterResource(icon), contentDescription = null)
-                Text(text, Modifier.padding(start = Dash.unit))
+                Text(
+                    text,
+                    Modifier.weight(1f, fill = false).padding(horizontal = Dash.unit),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Icon(painterResource(R.drawable.ic_expand), contentDescription = null)
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -257,7 +280,7 @@ private fun MenuButton(
                         open = false
                         choice.pick()
                     },
-                    modifier = Modifier.semantics { selected = choice.selected },
+                    modifier = Modifier.heightIn(min = Dash.touchTarget).semantics { selected = choice.selected },
                 )
             }
         }
@@ -273,82 +296,76 @@ internal class MenuChoice(
 
 /** Background menu, Photo Picker, stats edge; then "In Galerie sichern" and "Teilen", as iOS `ShareBottomBar`. */
 @Composable
-private fun BottomControls(
+private fun BackgroundControls(
     state: EditorState,
     actions: EditorActions,
+    stacked: Boolean,
 ) {
-    val options = state.options
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = Dash.edge, vertical = Dash.row),
-        verticalArrangement = Arrangement.spacedBy(Dash.gap),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
-            val backgrounds =
-                listOfNotNull(
-                    actions.background.camera?.let { MenuChoice(stringResource(R.string.share_camera), false, it) },
-                    MenuChoice(stringResource(R.string.share_paper), state.background == ShareBackground.Paper) {
-                        actions.background.plain(ShareBackground.Paper)
-                    },
-                    MenuChoice(stringResource(R.string.share_dark), state.background == ShareBackground.Dark) {
-                        actions.background.plain(ShareBackground.Dark)
-                    },
-                )
-            MenuButton(R.drawable.ic_camera, stringResource(R.string.share_background), backgrounds)
-            IconButton(onClick = actions.background.pick) {
-                Icon(
-                    painterResource(R.drawable.ic_photo),
-                    contentDescription = stringResource(R.string.share_pick_photo),
-                )
-            }
-            Box(Modifier.weight(1f))
-            SingleChoiceSegmentedButtonRow {
-                OverlayEdge.entries.forEachIndexed { index, edge ->
-                    SegmentedButton(
-                        selected = edge == options.edge,
-                        onClick = { actions.change(options.copy(edge = edge)) },
-                        shape = SegmentedButtonDefaults.itemShape(index, OverlayEdge.entries.size),
-                        colors = kraftSegmentColors(),
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(edge.title)) }
+    val row = Modifier.fillMaxWidth().padding(horizontal = Dash.pad, vertical = Dash.unit)
+    if (stacked) {
+        Column(row) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                BackgroundMenu(state.background, actions.background, expanded = true)
+                TextButton(
+                    onClick = actions.background.pick,
+                    modifier = Modifier.heightIn(min = Dash.touchTarget),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                ) {
+                    Icon(painterResource(R.drawable.ic_photo), null)
+                    Text(stringResource(R.string.share_pick_photo), Modifier.padding(start = Dash.row))
                 }
             }
+            LabelPosition(state.options, actions.change, Modifier.fillMaxWidth())
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
-            OutlinedButton(
-                onClick = actions.save,
-                enabled = state.rendered != null,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_save), contentDescription = null)
-                Text(stringResource(R.string.share_save), Modifier.padding(start = Dash.unit), maxLines = 1)
+    } else {
+        Row(row, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                BackgroundMenu(state.background, actions.background, expanded = false)
             }
-            Button(
-                onClick = actions.share,
-                enabled = state.rendered != null,
-                modifier = Modifier.heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = dashColors().kraftFill),
-            ) {
-                Icon(painterResource(R.drawable.ic_share), contentDescription = null)
-                Text(stringResource(R.string.share_share), Modifier.padding(start = Dash.unit), maxLines = 1)
+            IconButton(onClick = actions.background.pick) {
+                Icon(painterResource(R.drawable.ic_photo), stringResource(R.string.share_pick_photo))
             }
+            LabelPosition(state.options, actions.change, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-internal fun SavedDialog(
-    result: SaveResult,
-    onDismiss: () -> Unit,
+private fun BackgroundMenu(
+    current: ShareBackground,
+    source: BackgroundActions,
+    expanded: Boolean,
 ) {
-    val (title, message) =
-        when (result) {
-            SaveResult.Saved -> R.string.share_saved_title to R.string.share_saved_text
-            SaveResult.Failed -> R.string.share_not_saved_title to R.string.share_not_saved_text
+    val backgrounds =
+        listOfNotNull(
+            source.camera?.let { MenuChoice(stringResource(R.string.share_camera), false, it) },
+            MenuChoice(stringResource(R.string.share_paper), current == ShareBackground.Paper) {
+                source.plain(ShareBackground.Paper)
+            },
+            MenuChoice(stringResource(R.string.share_dark), current == ShareBackground.Dark) {
+                source.plain(ShareBackground.Dark)
+            },
+        )
+    val label = stringResource(R.string.share_background)
+    val selected = backgrounds.firstOrNull { it.selected }?.title
+    MenuButton(R.drawable.ic_camera, label, backgrounds, if (expanded) label else selected)
+}
+
+@Composable
+private fun LabelPosition(
+    options: ShareOptions,
+    change: (ShareOptions) -> Unit,
+    modifier: Modifier,
+) {
+    SingleChoiceSegmentedButtonRow(modifier) {
+        OverlayEdge.entries.forEachIndexed { index, edge ->
+            SegmentedButton(
+                selected = edge == options.edge,
+                onClick = { change(options.copy(edge = edge)) },
+                shape = SegmentedButtonDefaults.itemShape(index, OverlayEdge.entries.size),
+                colors = kraftSegmentColors(),
+                modifier = Modifier.heightIn(min = Dash.touchTarget),
+            ) { Text(stringResource(edge.title)) }
         }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = { Text(stringResource(message)) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.planning_ok)) } },
-    )
+    }
 }

@@ -547,7 +547,11 @@
     <string name="stats_milestone_streak">Sequência: %1$d dias</string>
     <string name="recap_share">Compartilhar resumo mensal</string>
     <string name="recap_title">Resumo mensal</string>
-    <string name="recap_sessions">Treinos</string>
+    <plurals name="recap_sessions">
+        <item quantity="one">%1$d treino</item>
+        <item quantity="many">%1$d treinos</item>
+        <item quantity="other">%1$d treinos</item>
+    </plurals>
     <string name="recap_training_days">Dias de treino: %1$d</string>
     <string name="recap_minutes">Minutos: %1$d</string>
     <string name="recap_streak">Sequência: %1$d dias</string>
@@ -700,6 +704,8 @@
     <string name="share_saved_text">A imagem está agora em Imagens/Makarra.</string>
     <string name="share_not_saved_title">Não salvo</string>
     <string name="share_not_saved_text">Não foi possível salvar a imagem. Tente de novo.</string>
+    <string name="share_failed">Não foi possível compartilhar a imagem. Tente novamente.</string>
+    <string name="share_photo_failed">Não foi possível abrir a foto. Escolha outra foto.</string>
     <!-- parity-c -->
     <string name="planning_plan_title">Planejar treino</string>
     <string name="planning_plan_saved_today">Plano salvo para hoje</string>
