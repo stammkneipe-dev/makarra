@@ -66,6 +66,14 @@ final class WorkoutEditor {
     /// The latest day the date picker may offer.
     var today: CalendarDate? { CalendarDate.today(now: now()) }
 
+    func setEffort(_ change: SetEffortChange, of set: SetEntry) async {
+        do {
+            await write(try .updateEffort(id: set.id, change))
+        } catch {
+            fail(.invalidRequest(error.detail))
+        }
+    }
+
     func setReps(_ reps: Int, of set: SetEntry) async {
         guard reps != set.reps, set.cardio == nil else { return }
         await editSet(set.id) { current in

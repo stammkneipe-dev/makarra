@@ -12,12 +12,19 @@ extension WorkoutEditor {
     private var strength: [Bool] { entries.map { $0.isTimed || $0.allSets.allSatisfy { $0.cardio == nil } } }
 
     private var flow: [FlowExercise] {
-        entries.indices.map { FlowExercise(superset: numbers[$0], strength: strength[$0], sets: []) }
+        zip(numbers, strength).map { FlowExercise(superset: $0, strength: $1, sets: []) }
     }
 
     /// "A", "B" for a superset member, nil for a plain entry.
     func letter(of entry: WorkoutExercise) -> String? {
         entries.firstIndex { $0.id == entry.id }.flatMap { WorkoutFlow.letter(of: $0, in: flow) }
+    }
+
+    func partners(of entry: WorkoutExercise) -> [String] {
+        guard let index = entries.firstIndex(where: { $0.id == entry.id }),
+              let group = WorkoutFlow.group(of: index, in: flow)
+        else { return [] }
+        return group.filter { $0 != index }.map { entries[$0].displayName }
     }
 
     func canMove(_ entry: WorkoutExercise, _ move: ExerciseOrder.Move) -> Bool {

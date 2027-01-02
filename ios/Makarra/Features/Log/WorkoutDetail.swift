@@ -5,6 +5,8 @@ import SwiftUI
 struct WorkoutDetail: View {
     @State private var editor: WorkoutEditor
     @State private var editing = false
+    @State private var loadingPlan = true
+    @State private var showsSaved = false
     @State private var picking = false
     @State private var ordering = false
     @State private var confirmingDelete = false
@@ -22,47 +24,32 @@ struct WorkoutDetail: View {
 
     var body: some View {
         List {
-            switch editor.workout {
-            case .strength(let strength):
+            Section {
+                WorkoutHeading(workout: editor.workout)
                 if editing {
                     WorkoutMetaSection(editor: editor)
-                } else if let notes = strength.notes {
-                    Section { Text(notes).typeRole(.body) }.listRowBackground(Color.surface)
+                } else if let notes = editor.notes, !notes.isEmpty {
+                    Text(notes).font(.body).foregroundStyle(Color.ink)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                ForEach(editor.detailEntries) { row in
-                    switch row {
-                    case .done(let exercise):
-                        if editing {
-                            EditableExerciseSection(editor: editor, exercise: exercise)
-                        } else {
-                            ExerciseSection(exercise: exercise)
-                        }
-                    case .notDone(let planned):
-                        NotDoneSection(planned: planned, editing: editing, disabled: editor.saving) {
-                            Task { await editor.addPlanned(planned) }
-                        }
-                    }
-                }
-                if editing {
-                    Section {
-                        Button { picking = true } label: { Label("Übung hinzufügen", systemImage: "plus") }
-                        if strength.exercises.count > 1 {
-                            Button { ordering = true } label: { Label("Reihenfolge", systemImage: "arrow.up.arrow.down") }
-                        }
-                    }
-                    .listRowBackground(Color.surface)
-                }
+            }
+            .listRowBackground(Color.surface)
+            switch editor.workout {
+            case .strength(let strength):
+                strengthSections(strength)
             case .bike(let ride):
                 RideSection(ride: ride)
             case .swim(let swim):
                 SwimSection(swim: swim)
             }
         }
+        .contentMargins(.top, Theme.Space.cardGap, for: .scrollContent)
+        .listSectionSpacing(Theme.Space.cardGap)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background(Color.paper)
-        .navigationTitle(editor.workout.performedOn.name())
-        .navigationSubtitle(editedLine)
+        .navigationTitle("Training")
+        .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .sheet(isPresented: $picking) {
@@ -92,7 +79,54 @@ struct WorkoutDetail: View {
         .onDisappear {
             if editor.changed { Task { await changed() } }
         }
-        .task { await editor.loadPlan() }
+        .onChange(of: editor.saving) { _, saving in
+            showsSaved = !saving && editor.changed && editor.error == nil
+        }
+        .task {
+            await editor.loadPlan()
+            loadingPlan = false
+        }
+    }
+
+    @ViewBuilder
+    private func strengthSections(_ strength: StrengthWorkout) -> some View {
+        let rows = editor.detailEntries
+        if rows.isEmpty && !editing {
+            if loadingPlan {
+                ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+            } else {
+                ContentUnavailableView("Keine Übungen", systemImage: "dumbbell")
+                    .listRowBackground(Color.clear)
+            }
+        }
+        ForEach(rows) { row in
+            switch row {
+            case .done(let exercise):
+                if editing {
+                    EditableExerciseSection(editor: editor, exercise: exercise)
+                } else {
+                    ExerciseSection(editor: editor, exercise: exercise)
+                }
+            case .notDone(let planned):
+                NotDoneSection(planned: planned, editing: editing, disabled: editor.saving) {
+                    Task { await editor.addPlanned(planned) }
+                }
+            }
+        }
+        if editing {
+            Section {
+                Button { picking = true } label: {
+                    Label("Übung hinzufügen", systemImage: "plus").font(.headline)
+                }
+                if strength.exercises.count > 1 {
+                    Button { ordering = true } label: {
+                        Label("Reihenfolge", systemImage: "arrow.up.arrow.down")
+                    }
+                }
+            }
+            .disabled(editor.saving)
+            .listRowBackground(Color.surface)
+        }
     }
 
     private var entries: [WorkoutExercise] {
@@ -113,8 +147,16 @@ struct WorkoutDetail: View {
     private var toolbar: some ToolbarContent {
         if case .strength = editor.workout {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(editing ? "Fertig" : "Bearbeiten") { editing.toggle() }
-                    .bold(editing)
+                if editor.saving {
+                    ProgressView().accessibilityLabel("Speichern")
+                } else if editing {
+                    Button("Fertig", role: .confirm) { editing = false }
+                        .tint(Color.kraftFill)
+                } else {
+                    Button("Bearbeiten") { editing = true }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Color.kraftFill)
+                }
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
@@ -133,11 +175,13 @@ struct WorkoutDetail: View {
             } label: {
                 Label("Mehr", systemImage: "ellipsis")
             }
+            .disabled(editor.saving)
             .accessibilityIdentifier("workout.more")
         }
     }
 
-    private var editedLine: String {
+    private var subtitle: String {
+        if showsSaved { return String(localized: "Gespeichert") }
         guard let edited = editor.editedAt else { return "" }
         return String(localized: "bearbeitet am \(edited.formatted(date: .numeric, time: .omitted))")
     }
@@ -145,98 +189,5 @@ struct WorkoutDetail: View {
     private func delete() async {
         guard await editor.delete() else { return }
         dismiss()
-    }
-}
-
-/// Label and value side by side; stacked at accessibility sizes, where a long value would wrap
-/// beside the label (#238).
-private struct ExerciseSection: View {
-    let exercise: WorkoutExercise
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        Section(exercise.displayName) {
-            ForEach(exercise.allSets) { set in
-                let layout = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.unit))
-                    : AnyLayout(HStackLayout())
-                layout {
-                    Text(exercise.label(of: set)).typeRole(.caption).foregroundStyle(Color.inkTertiary)
-                    if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(LogFormat.set(set, timed: exercise.isTimed)).typeRole(.body).monospacedDigit()
-                        if let effort = LogFormat.effort(set) {
-                            Text(effort).typeRole(.caption).foregroundStyle(Color.inkTertiary)
-                        }
-                    }
-                }
-            }
-        }
-        .listRowBackground(Color.surface)
-    }
-}
-
-/// A plan exercise the workout has no entry for (#228): muted, no sets. In edit mode it can be
-/// added afterwards with the planned sets.
-private struct NotDoneSection: View {
-    let planned: PlanExercise
-    let editing: Bool
-    let disabled: Bool
-    let add: () -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        Section {
-            // Stacked at accessibility sizes: beside "nicht gemacht" the name broke mid-word (#238).
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.unit))
-                : AnyLayout(HStackLayout())
-            layout {
-                Text(planned.displayName).typeRole(.body).foregroundStyle(Color.inkSecondary)
-                if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-                Text("nicht gemacht").typeRole(.caption).foregroundStyle(Color.inkTertiary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            if editing {
-                Button(action: add) { Label("Nachtragen", systemImage: "plus") }
-                    .disabled(disabled)
-                    .accessibilityHint(Text("Fügt \(planned.displayName) mit den geplanten Sätzen hinzu"))
-            }
-        }
-        .listRowBackground(Color.surface)
-    }
-}
-
-private struct RideSection: View {
-    let ride: BikeWorkout
-
-    var body: some View {
-        Section {
-            LabeledContent("Dauer", value: "\(ride.durationMin) min")
-            if let km = ride.distanceKm { LabeledContent("Strecke", value: LogFormat.kg(km).replacingOccurrences(of: " kg", with: " km")) }
-            if let kcal = ride.kcal { LabeledContent("Energie", value: "\(kcal) kcal") }
-            if let notes = ride.notes { Text(notes) }
-        }
-        .listRowBackground(Color.surface)
-    }
-}
-
-private struct SwimSection: View {
-    let swim: SwimWorkout
-
-    var body: some View {
-        Section {
-            LabeledContent("Dauer", value: "\(swim.durationMin) min")
-            if let meters = swim.distanceM { LabeledContent("Strecke", value: meters.formatted() + " m") }
-            if let pace = LogFormat.pace(durationMin: swim.durationMin, distanceM: swim.distanceM) {
-                LabeledContent("Pace", value: pace + " /100 m")
-            }
-            LabeledContent("Becken", value: swim.poolLengthM.map { String(localized: "\($0) m") } ?? String(localized: "Freiwasser"))
-            if let laps = swim.laps { LabeledContent("Bahnen", value: "\(laps)") }
-            if let kcal = swim.kcal { LabeledContent("Energie", value: "\(kcal) kcal") }
-            if let notes = swim.notes { Text(notes) }
-        }
-        .listRowBackground(Color.surface)
     }
 }

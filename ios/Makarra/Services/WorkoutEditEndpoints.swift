@@ -65,7 +65,33 @@ extension Endpoint where Response == WorkoutExercise {
     }
 }
 
+/// An explicit rating edit changes just that field. Omitting a rating keeps it; null clears it.
+enum SetEffortChange: Encodable, Sendable {
+    case type(SetType)
+    case rpe(Double?)
+    case rir(Int?)
+
+    private enum CodingKeys: String, CodingKey {
+        case type = "set_type"
+        case rpe
+        case rir
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .type(let value): try container.encode(value, forKey: .type)
+        case .rpe(let value): try container.encode(value, forKey: .rpe)
+        case .rir(let value): try container.encode(value, forKey: .rir)
+        }
+    }
+}
+
 extension Endpoint where Response == SetEntry {
+    static func updateEffort(id: String, _ change: SetEffortChange) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "sets", id], body: try MakarraJSON.encode(change))
+    }
+
     /// Appends the set after the entry's last one.
     static func appendSet(entryID: String, _ set: NewSet, warmup: Bool = false) throws(UnencodableBody) -> Self {
         Endpoint(.post, ["api", "session-exercises", entryID, "sets"], body: try MakarraJSON.encode(SetWrite(set: set, warmup: warmup)))
