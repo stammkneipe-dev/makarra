@@ -29,6 +29,13 @@ struct MainTabs: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            OfflineBanner(session: session)
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $selection) {
             Tab(AppTab.heute.title, systemImage: AppTab.heute.symbol, value: AppTab.heute) {
                 KraftView(
@@ -67,9 +74,6 @@ struct MainTabs: View {
         }
         .tint(Color.kraftInk)
         .tabBarMinimizeBehavior(.onScrollDown)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            OfflineBanner(session: session)
-        }
         .workoutAccessory(training: training, shown: selection.showsWorkoutAccessory(workoutRunning: training.draft != nil)) {
             selection = .heute
         }

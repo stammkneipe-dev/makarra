@@ -89,6 +89,35 @@ private func firstEntry(_ editor: WorkoutEditor) throws -> WorkoutExercise {
 
 @MainActor
 struct WorkoutEditorTests {
+    @Test func effortUpdatesOnlyTheChosenFieldAndCanClearRatings() async throws {
+        let (editor, transport) = try makeEditor(["PATCH /api/sets/set1": (200, setJSON)])
+        let set = try #require(firstEntry(editor).sets.first)
+        await editor.setEffort(.rpe(8.5), of: set)
+        await editor.setEffort(.rir(0), of: set)
+        await editor.setEffort(.type(.restPause), of: set)
+        await editor.setEffort(.rpe(nil), of: set)
+        await editor.setEffort(.rir(nil), of: set)
+        await editor.setEffort(.type(.normal), of: set)
+        #expect(transport.writes == [
+            #"PATCH /api/sets/set1 {"rpe":8.5}"#,
+            #"PATCH /api/sets/set1 {"rir":0}"#,
+            #"PATCH /api/sets/set1 {"set_type":"rest_pause"}"#,
+            #"PATCH /api/sets/set1 {"rpe":null}"#,
+            #"PATCH /api/sets/set1 {"rir":null}"#,
+            #"PATCH /api/sets/set1 {"set_type":"normal"}"#,
+        ])
+        #expect(editor.changed && !editor.saving && editor.error == nil)
+    }
+
+    @Test func failedEffortEditKeepsTheLoggedSet() async throws {
+        let (editor, _) = try makeEditor(["PATCH /api/sets/set1": (422, "{}")])
+        let set = try #require(firstEntry(editor).sets.first)
+        await editor.setEffort(.rpe(7), of: set)
+        #expect(editor.error != nil)
+        #expect(!editor.changed && !editor.saving)
+        #expect(try firstEntry(editor).sets.first == set)
+    }
+
     @Test func patchesRepsAndWeightOfOneSetAndReloads() async throws {
         let (editor, transport) = try makeEditor(["PATCH /api/sets/set1": (200, setJSON)])
         let set = try #require(try firstEntry(editor).sets.first)
@@ -170,6 +199,13 @@ struct WorkoutEditorTests {
         await editor.setNotes(" Beine ")
         await editor.setNotes("  ")
         #expect(transport.writes == [#"PATCH /api/sessions/w1 {"notes":null}"#])
+    }
+
+    @Test func savesChangedNotes() async throws {
+        let (editor, transport) = try makeEditor(["PATCH /api/sessions/w1": (200, workoutJSON)])
+        await editor.setNotes(" Push ")
+        #expect(transport.writes == [#"PATCH /api/sessions/w1 {"notes":"Push"}"#])
+        #expect(editor.changed && editor.error == nil)
     }
 
     @Test func reportsAFailedWriteAndStillReloads() async throws {
@@ -265,6 +301,20 @@ private let pairJSON = #"{"id":"w1","client_request_id":null,"performed_on":"202
 
 @MainActor
 struct WorkoutEditorSupersetTests {
+    @Test func supersetHeadingDescribesOnlyTheOtherMembers() throws {
+        let grouped = pairJSON.replacingOccurrences(of: #""notes":null,"sets""#, with: #""notes":null,"superset":2,"sets""#)
+        let named = grouped.replacingOccurrences(of: #""id":"e2""#, with: #""id":"e2","exercise_display_name":"Rudern""#)
+        let (editor, _) = try makeEditor([:], workoutJSON: named)
+        guard case .strength(let workout) = editor.workout else { throw URLError(.badServerResponse) }
+        let first = try #require(workout.exercises.first)
+        let second = try #require(workout.exercises.last)
+        #expect(editor.letter(of: second) == "B")
+        #expect(editor.partners(of: first) == ["Rudern"])
+        #expect(editor.partners(of: second) == [first.displayName])
+        let (plain, _) = try makeEditor([:], workoutJSON: pairJSON)
+        #expect(plain.partners(of: first).isEmpty)
+    }
+
     @Test func linkingSendsOnePatchPerEntryWithTheSameNumber() async throws {
         let (editor, transport) = try makeEditor([
             "PATCH /api/session-exercises/e1": (200, entryJSON),

@@ -10,7 +10,7 @@ struct WorkoutRow: View {
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Space.row))
         VStack(alignment: .leading, spacing: Theme.Space.row) {
             layout {
-                discipline
+                WorkoutDiscipline(workout: workout)
                     .labelStyle(.titleAndIcon)
                     .font(.subheadline.bold())
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
@@ -26,7 +26,19 @@ struct WorkoutRow: View {
         .padding(.vertical, Theme.Space.row)
     }
 
-    @ViewBuilder private var discipline: some View {
+    private var summary: String {
+        switch workout {
+        case .strength(let strength): LogFormat.strength(strength)
+        case .bike(let ride): LogFormat.ride(ride)
+        case .swim(let swim): LogFormat.swim(swim)
+        }
+    }
+}
+
+struct WorkoutDiscipline: View {
+    let workout: Workout
+
+    var body: some View {
         switch workout {
         case .strength:
             Label("KRAFT", systemImage: "dumbbell.fill").foregroundStyle(Color.kraftInk)
@@ -34,14 +46,6 @@ struct WorkoutRow: View {
             Label("RAD", systemImage: "bicycle").foregroundStyle(Color.radInk)
         case .swim:
             Label("SCHWIMMEN", systemImage: "figure.pool.swim").foregroundStyle(Color.wasser)
-        }
-    }
-
-    private var summary: String {
-        switch workout {
-        case .strength(let strength): LogFormat.strength(strength)
-        case .bike(let ride): LogFormat.ride(ride)
-        case .swim(let swim): LogFormat.swim(swim)
         }
     }
 }

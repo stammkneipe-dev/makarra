@@ -21,6 +21,12 @@ final class OfflineCacheUITests: XCTestCase {
         XCTAssertTrue(offline.staticTexts["offline-banner"].waitForExistence(timeout: 15), "offline banner missing")
         openTab(offline, "Verlauf")
         XCTAssertTrue(historyRow(offline).waitForExistence(timeout: 10), "cached history missing")
+        historyRow(offline).tap()
+        let edit = offline.buttons["Bearbeiten"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(offline.staticTexts["offline-banner"].frame.maxY, edit.frame.minY)
+        edit.tap()
+        XCTAssertTrue(offline.buttons["Fertig"].firstMatch.waitForExistence(timeout: 5))
     }
 
     func testOfflineSettingsStillOffersSignOutAndHealth() {

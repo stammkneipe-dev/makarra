@@ -1715,7 +1715,8 @@
             "value": "Перенести %@"
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "%@ wieder öffnen": {
       "localizations": {
@@ -24624,7 +24625,6 @@
       }
     },
     "Satztyp": {
-      "extractionState": "stale",
       "localizations": {
         "ar": {
           "stringUnit": {
