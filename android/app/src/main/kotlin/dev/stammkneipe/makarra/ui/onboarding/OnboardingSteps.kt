@@ -1,25 +1,42 @@
 package dev.stammkneipe.makarra.ui.onboarding
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.JournalPanel
+import dev.stammkneipe.makarra.ui.JournalPanelHeading
+import dev.stammkneipe.makarra.ui.JournalTitle
 import dev.stammkneipe.makarra.ui.dashColors
+
+private const val LARGE_FREQUENCY_FONT = 1.2f
 
 @Composable
 internal fun FrequencyStep(
@@ -27,7 +44,38 @@ internal fun FrequencyStep(
     onSelect: (Frequency) -> Unit,
     next: () -> Unit,
 ) {
-    Choices(Frequency.entries, selected, onSelect) { it.label }
+    JournalPanel {
+        JournalPanelHeading(stringResource(R.string.profile_weekly_goal))
+        val width = LocalWindowInfo.current.containerSize.width
+        val compact = with(LocalDensity.current) { width.toDp() < 400.dp || fontScale >= LARGE_FREQUENCY_FONT }
+        FlowRow(
+            Modifier.fillMaxWidth().selectableGroup(),
+            maxItemsInEachRow = if (compact) 3 else Frequency.entries.size,
+            horizontalArrangement = Arrangement.spacedBy(Dash.row),
+            verticalArrangement = Arrangement.spacedBy(Dash.row),
+        ) {
+            Frequency.entries.forEach { option ->
+                val active = option == selected
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(Dash.controlRadius)
+                        .background(if (active) dashColors().kraftFill else dashColors().stepper)
+                        .selectable(active, role = Role.RadioButton) { onSelect(option) }
+                        .sizeIn(minWidth = Dash.largeTarget, minHeight = Dash.largeTarget)
+                        .padding(Dash.unit),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        option.label,
+                        style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Ltr),
+                        color = if (active) Color.White else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium,
+                    )
+                }
+            }
+        }
+    }
     Text(stringResource(R.string.onboarding_frequency_hint), style = MaterialTheme.typography.bodyLarge)
     PrimaryButton(R.string.onboarding_next, next)
 }
@@ -39,57 +87,49 @@ internal fun BackgroundStep(
     onEquipment: (Equipment) -> Unit,
     next: () -> Unit,
 ) {
-    SubHeading(R.string.onboarding_experience)
-    Choices(Experience.entries, selected.first, onExperience) { it.label }
-    SubHeading(R.string.onboarding_equipment)
-    Choices(Equipment.entries, selected.second, onEquipment) { it.label }
+    Choices(R.string.onboarding_experience, Experience.entries, selected.first, onExperience) { it.label }
+    Choices(R.string.onboarding_equipment, Equipment.entries, selected.second, onEquipment) { it.label }
     PrimaryButton(R.string.onboarding_next, next)
 }
 
 @Composable
-internal fun SubHeading(text: Int) {
-    Text(
-        stringResource(text),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
-/** One choice of several, as chips that wrap at a big font scale; TalkBack reads them as radio buttons. */
-@Composable
 private fun <T> Choices(
+    title: Int,
     options: List<T>,
     selected: T,
     onSelect: (T) -> Unit,
     label: @Composable (T) -> String,
 ) {
-    FlowRow(
-        Modifier.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(Dash.row),
-        verticalArrangement = Arrangement.spacedBy(Dash.row),
-    ) {
-        options.forEach { option ->
-            FilterChip(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                label = { Text(label(option), style = MaterialTheme.typography.bodyLarge) },
-                colors = choiceColors(),
-                modifier = Modifier.heightIn(min = Dash.touchTarget).semantics { role = Role.RadioButton },
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
+        JournalTitle(stringResource(title))
+        Surface(shape = Dash.cardRadius, color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.fillMaxWidth().selectableGroup()) {
+                options.forEachIndexed { index, option ->
+                    if (index > 0) {
+                        HorizontalDivider(Modifier.padding(horizontal = Dash.pad), color = dashColors().hairline)
+                    }
+                    val active = option == selected
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Dash.largeTarget)
+                            .selectable(active, role = Role.RadioButton) { onSelect(option) }
+                            .padding(horizontal = Dash.pad, vertical = Dash.gap),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dash.gap),
+                    ) {
+                        RadioButton(selected = active, onClick = null)
+                        Text(
+                            label(option),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
         }
     }
 }
-
-/**
- * Selected is the brand fill of [dev.stammkneipe.makarra.ui.ProminentButton] with white text
- * (#C4411A on white is 5.1:1 in both themes); unselected keeps the Material default.
- */
-@Composable
-private fun choiceColors() =
-    FilterChipDefaults.filterChipColors(
-        selectedContainerColor = dashColors().kraftFill,
-        selectedLabelColor = Color.White,
-    )
 
 private val Frequency.label: String
     @Composable get() =
@@ -122,11 +162,3 @@ private val Equipment.label: String
                 Equipment.Home -> R.string.onboarding_equipment_home
             },
         )
-
-/** Keeps a step's paragraphs together under the step heading. */
-@Composable
-internal fun Paragraphs(vararg texts: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
-        texts.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
-    }
-}

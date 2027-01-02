@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Exercise
@@ -149,7 +150,7 @@ internal fun ProgramOverview(
             PlanCaption(frequency)
         }
         program.displayDescription?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodyLarge)
+            Text(it, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content))
         }
     }
 }

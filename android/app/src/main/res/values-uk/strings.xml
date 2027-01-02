@@ -599,6 +599,7 @@
     <string name="onboarding_settings_replay">Переглянути вступ знову</string>
     <string name="onboarding_settings_replay_hint">Тижнева ціль, Health Connect і пропозиція плану</string>
     <string name="onboarding_plan_loading">План завантажується</string>
+    <string name="onboarding_plan_unavailable">Наразі немає рекомендованого плану. Ти можеш вибрати план пізніше.</string>
     <string name="training_menu_add_set">Додати підхід</string>
     <string name="training_menu_add_warmup">Додати розминковий підхід</string>
     <string name="training_menu_change_rest">Змінити відпочинок</string>

@@ -599,6 +599,7 @@
     <string name="onboarding_settings_replay">Einführung erneut ansehen</string>
     <string name="onboarding_settings_replay_hint">Wochenziel, Health Connect und Planvorschlag</string>
     <string name="onboarding_plan_loading">Plan wird geladen</string>
+    <string name="onboarding_plan_unavailable">Gerade ist kein Planvorschlag verfügbar. Du kannst später einen Plan auswählen.</string>
     <string name="training_menu_add_set">Satz hinzufügen</string>
     <string name="training_menu_add_warmup">Aufwärmsatz hinzufügen</string>
     <string name="training_menu_change_rest">Pause ändern</string>

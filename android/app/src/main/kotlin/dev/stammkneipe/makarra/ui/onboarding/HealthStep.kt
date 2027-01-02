@@ -1,23 +1,27 @@
 package dev.stammkneipe.makarra.ui.onboarding
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.health.HealthAccess
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.JournalLoading
+import dev.stammkneipe.makarra.ui.JournalPanel
+import dev.stammkneipe.makarra.ui.JournalTitle
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.programs.ProgramOverview
 
 /**
@@ -31,39 +35,62 @@ internal fun HealthStep(
     request: () -> Unit,
     next: () -> Unit,
 ) {
-    val checkingLabel = stringResource(R.string.onboarding_health_checking)
     when {
-        // Availability is read once; until it lands the primer must not offer a sheet that may not exist.
-        state.access == null ->
-            DashCard(Modifier.semantics { contentDescription = checkingLabel }) {
-                CircularProgressIndicator()
-            }
+        state.access == null -> JournalLoading(stringResource(R.string.onboarding_health_checking))
         state.access == HealthAccess.Unavailable -> {
-            Paragraphs(R.string.onboarding_health_unavailable)
+            HealthStatus(R.string.onboarding_health_unavailable)
             PrimaryButton(R.string.onboarding_next, next)
         }
         state.asked -> {
-            val status =
-                if (state.access is HealthAccess.Granted) {
-                    R.string.onboarding_health_granted
-                } else {
-                    R.string.onboarding_health_denied
-                }
-            Text(
-                stringResource(status),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            if (state.access is HealthAccess.Granted) {
+                HealthStatus(R.string.onboarding_health_granted, R.drawable.ic_check)
+            } else {
+                HealthStatus(R.string.onboarding_health_denied)
+            }
             PrimaryButton(R.string.onboarding_next, next)
         }
         else -> {
-            Paragraphs(R.string.onboarding_health_intro)
-            SubHeading(R.string.onboarding_health_write_title)
-            Paragraphs(R.string.health_rationale_write)
-            SubHeading(R.string.onboarding_health_read_title)
-            Paragraphs(R.string.health_rationale_read)
-            Paragraphs(R.string.health_rationale_never, R.string.onboarding_health_tap)
+            Text(stringResource(R.string.onboarding_health_intro), style = MaterialTheme.typography.bodyLarge)
+            JournalPanel {
+                HealthScope(R.string.onboarding_health_write_title, R.string.health_rationale_write)
+                HorizontalDivider(color = dashColors().hairline)
+                HealthScope(R.string.onboarding_health_read_title, R.string.health_rationale_read)
+            }
+            Text(stringResource(R.string.health_rationale_never), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(R.string.onboarding_health_tap),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             PrimaryButton(R.string.onboarding_next, request)
+        }
+    }
+}
+
+@Composable
+private fun HealthScope(
+    title: Int,
+    body: Int,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+        JournalTitle(stringResource(title))
+        Text(stringResource(body), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun HealthStatus(
+    label: Int,
+    icon: Int = R.drawable.ic_info,
+) {
+    JournalPanel {
+        Row(horizontalArrangement = Arrangement.spacedBy(Dash.gap)) {
+            Icon(painterResource(icon), contentDescription = null)
+            Text(
+                stringResource(label),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyLarge,
+            )
         }
     }
 }
@@ -75,16 +102,21 @@ internal fun PlanStep(
     onOpen: (String) -> Unit,
     onLater: () -> Unit,
 ) {
-    val loadingLabel = stringResource(R.string.onboarding_plan_loading)
     when {
-        loading ->
-            DashCard(Modifier.semantics { contentDescription = loadingLabel }) {
-                CircularProgressIndicator()
+        loading -> JournalLoading(stringResource(R.string.onboarding_plan_loading))
+        suggestion == null -> {
+            JournalPanel {
+                Text(
+                    stringResource(R.string.onboarding_plan_unavailable),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyLarge,
+                )
             }
-        // No built-in program at all (list failed or empty): only "Später entscheiden".
-        suggestion == null -> Unit
+            PrimaryButton(R.string.onboarding_plan_later, onLater)
+            return
+        }
         else -> {
-            Paragraphs(R.string.onboarding_plan_intro)
+            Text(stringResource(R.string.onboarding_plan_intro), style = MaterialTheme.typography.bodyLarge)
             ProgramOverview(
                 suggestion,
                 stringResource(R.string.onboarding_plan_meta, suggestion.sessionsPerWeek, suggestion.weeks),
@@ -92,7 +124,5 @@ internal fun PlanStep(
             PrimaryButton(R.string.onboarding_plan_open) { onOpen(suggestion.id) }
         }
     }
-    OutlinedButton(onClick = onLater, modifier = Modifier.fillMaxWidth().heightIn(min = Dash.largeTarget)) {
-        Text(stringResource(R.string.onboarding_plan_later))
-    }
+    SecondaryButton(R.string.onboarding_plan_later, onLater)
 }

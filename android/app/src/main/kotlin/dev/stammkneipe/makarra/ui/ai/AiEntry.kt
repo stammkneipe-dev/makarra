@@ -50,6 +50,7 @@ import dev.stammkneipe.makarra.network.CoachApi
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.JournalHeader
 import dev.stammkneipe.makarra.ui.JournalPanel
+import dev.stammkneipe.makarra.ui.JournalPanelHeading
 import dev.stammkneipe.makarra.ui.LocalProfileAccess
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.onboarding.ProgramAnswers
@@ -69,8 +70,11 @@ internal fun AiEntry(
     if (answers == null && !kickoff) {
         TextButton(onClick = { open = true }) { Text(stringResource(R.string.ai_title)) }
     } else {
-        ProminentButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.ai_plan_with))
+        ProminentButton(
+            onClick = { open = true },
+            modifier = Modifier.fillMaxWidth().heightIn(min = Dash.largeTarget),
+        ) {
+            CoachButtonText(stringResource(R.string.ai_plan_with))
         }
     }
     if (open) {
@@ -174,7 +178,7 @@ private fun Offline(model: CoachUi) {
     val browser = LocalUriHandler.current
     CoachPage {
         JournalPanel {
-            CoachHeadline(stringResource(R.string.ai_offline))
+            JournalPanelHeading(stringResource(R.string.ai_offline))
             ProminentButton(
                 model::load,
                 Modifier.fillMaxWidth().heightIn(min = Dash.largeTarget),
@@ -195,7 +199,7 @@ private fun Consent(
     val browser = LocalUriHandler.current
     CoachPage {
         JournalPanel {
-            CoachHeadline(stringResource(R.string.ai_policy))
+            JournalPanelHeading(stringResource(R.string.ai_policy))
             Text(stringResource(R.string.ai_disclosure), style = MaterialTheme.typography.bodyLarge)
             if (provider.zdr) {
                 Text(
