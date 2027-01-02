@@ -597,6 +597,7 @@
     <string name="onboarding_settings_replay">Show the introduction again</string>
     <string name="onboarding_settings_replay_hint">Weekly goal, Health Connect and plan suggestion</string>
     <string name="onboarding_plan_loading">Loading plan</string>
+    <string name="onboarding_plan_unavailable">No plan suggestion is available right now. You can choose a plan later.</string>
     <string name="training_menu_add_set">Add set</string>
     <string name="training_menu_add_warmup">Add warm-up set</string>
     <string name="training_menu_change_rest">Change rest</string>

@@ -59,6 +59,7 @@ import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
 import dev.stammkneipe.makarra.ui.home.LocalHomeEquipment
 import dev.stammkneipe.makarra.ui.legacyTarget
 import dev.stammkneipe.makarra.ui.login.LoginScreen
+import dev.stammkneipe.makarra.ui.login.RestoringSession
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingRoute
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingShow
 import dev.stammkneipe.makarra.ui.planning.LocalTemplateSaver
@@ -376,7 +377,7 @@ fun MakarraRoot(
     shell: ShellOptions = ShellOptions(),
 ) {
     when (state) {
-        SessionState.Restoring -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
+        SessionState.Restoring -> RestoringSession()
         is SessionState.SignedOut -> LoginScreen(state.error, busy = false, onBrowser, onPaste)
         SessionState.SigningIn -> LoginScreen(null, busy = true, onBrowser, onPaste)
         is SessionState.SignedIn -> Shell(shell)

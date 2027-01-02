@@ -1,7 +1,6 @@
 package dev.stammkneipe.makarra.ui.ai
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -23,11 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,11 +32,11 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.JournalPanel
+import dev.stammkneipe.makarra.ui.JournalPanelHeading
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.dashColors
 
 private const val MESSAGE_LIMIT = 1000
-private const val LARGE_FONT = 1.4f
 
 @Composable
 internal fun CoachPage(content: @Composable ColumnScope.() -> Unit) {
@@ -58,25 +55,6 @@ internal fun CoachButtonText(label: String) {
         fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.Center,
     )
-}
-
-@Composable
-internal fun CoachHeadline(title: String) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Dash.gap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            title,
-            Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.ExtraBold,
-        )
-        if (LocalDensity.current.fontScale < LARGE_FONT) {
-            Image(painterResource(R.drawable.share_plate_mark), null, Modifier.size(Dash.largeTarget))
-        }
-    }
 }
 
 @Composable
@@ -106,7 +84,7 @@ internal fun ConversationStarters(model: CoachUi) {
     val showActions = model.draft.isEmpty()
     CoachPage {
         JournalPanel {
-            CoachHeadline(stringResource(R.string.ai_welcome))
+            JournalPanelHeading(stringResource(R.string.ai_welcome))
             if (showActions) {
                 ProminentButton(
                     { model.draft = "$suggest " },
